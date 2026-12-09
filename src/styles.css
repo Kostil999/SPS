@@ -22,6 +22,8 @@
 
 * { box-sizing: border-box; }
 html, body { margin: 0; }
+/* iPhone: as an installed app the page runs under the status bar and the home indicator */
+#root { padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
 body {
   background: var(--hall);
   color: var(--ink);
@@ -174,7 +176,11 @@ code { font-family: var(--mono); }
 .empty-screen a { color: var(--yellow); }
 .dim { color: var(--ink-3); font-size: 14px; }
 .pad { padding: 0 16px; }
-.back { background: none; border: 0; font-size: 30px; line-height: 1; padding: 0 10px 0 0; color: var(--ink); }
+.back {
+  flex: none; display: inline-grid; place-items: center; width: 44px; height: 44px; margin: 0 8px 0 -4px; padding: 0 0 4px;
+  background: var(--hall-2, #1b2128); border: 1px solid var(--line); border-radius: 12px; font-size: 32px; line-height: 1; color: var(--ink);
+}
+.back:active { background: var(--hall-3, #252c34); }
 .kicker { font-size: 12px; text-transform: uppercase; letter-spacing: .08em; color: var(--accent); }
 .primary, .ghost, .ed-btn, .check-btn {
   border-radius: 10px; padding: 10px 16px; font-weight: 700; border: 1px solid var(--line); background: var(--hall-3);
@@ -237,7 +243,7 @@ code { font-family: var(--mono); }
 .bench-right > * { flex-shrink: 0; }
 @media (min-width: 1000px) {
   .bench { grid-template-columns: minmax(0, 1fr) minmax(0, 520px); grid-template-areas: "top right" "left right"; grid-template-rows: auto 1fr; align-items: start; }
-  .bench-right { position: sticky; top: 8px; max-height: calc(100dvh - 16px); overflow-y: auto; grid-row: 1 / span 2; }
+  .bench-right { position: sticky; top: calc(8px + env(safe-area-inset-top)); max-height: calc(100dvh - 16px - env(safe-area-inset-top)); overflow-y: auto; grid-row: 1 / span 2; }
 }
 .bench-tabs { margin-top: 2px; }
 
