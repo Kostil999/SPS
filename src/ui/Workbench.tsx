@@ -34,7 +34,8 @@ interface Props {
 
 const CYCLES = [10, 20, 50]
 
-export function Workbench({ machine, project, onProject, palette, check, checkLabel, onCheck, top, fixedTags, result, wide }: Props) {
+export function Workbench({ machine, project, onProject, palette, check, checkLabel, onCheck, top, fixedTags, result, wide: wideProp }: Props) {
+  const wide = wideProp ?? machine === 'halle'
   const settings = useProgress().settings
   const line = useMemo(() => makeMachine(machine), [machine])
   const runPlc = useMemo(() => new Plc({ tags: [], dbs: [], instances: [], blocks: [] }), [])

@@ -690,3 +690,4 @@ code { font-family: var(--mono); }
   .tia-portals button { flex-direction: column; min-width: 92px; font-size: 12px; text-align: center; gap: 4px; }
 }
 .tia-darkbg { background: var(--hall); min-height: 100%; }
+.theme-real { --accent: #ffb347; }

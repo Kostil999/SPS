@@ -8,6 +8,10 @@ export interface WorldMeta {
   theme: string
   /** What appears on the machine in this world */
   machine: string
+  /** open from the very start */
+  open?: boolean
+  /** unlocks after this world instead of the previous number */
+  after?: string
 }
 
 export const WORLDS: WorldMeta[] = [
@@ -20,5 +24,6 @@ export const WORLDS: WorldMeta[] = [
   { n: 7, id: 'w7', title: 'Roboter', tagline: 'Обмен сигналами и схемы укладки', theme: 'roboter', machine: 'Palettierroboter' },
   { n: 8, id: 'w8', title: 'Störung', tagline: 'Найти ошибку в чужой программе, пока линия стоит', theme: 'stoerung', machine: 'Линия в аварии' },
   { n: 9, id: 'w9', title: 'SCL', tagline: 'Текстовый язык: IF, CASE, FOR', theme: 'scl', machine: 'Все машины' },
-  { n: 10, id: 'w10', title: 'Цех', tagline: 'Zentrale Palettierung: участки по отдельности, потом вся линия', theme: 'halle', machine: 'Zentrale Palettierung' }
+  { n: 10, id: 'w10', title: 'Halle: реальный цех', tagline: 'Вся линия 270077 с нуля: Zulauf, Sorter, роботы, Transferwagen, Wickler, Stapler', theme: 'real', machine: 'Halle 270077', open: true },
+  { n: 11, id: 'w11', title: 'Цех: участки', tagline: 'Упрощённая Zentrale Palettierung: участки по отдельности, потом вся линия', theme: 'halle', machine: 'Zentrale Palettierung', after: 'w9' }
 ]

@@ -131,7 +131,7 @@ sorter('2141', SORT_Y, 1400, LANES.slice(0, 6), 2110, '2151', 'M_2141')
 LANES.slice(0, 6).forEach(l => lane(l, SORT_Y))
 band('2151', 'Band 2151', [[2110, SORT_Y], [2150, SORT_Y], [2150, 1000], [2110, 1000]], { motorTag: 'M_2141', speed: 360, jam: true, next: '2152' })
 band('2152', 'Überlauf 2152 (Veekonn)', [[2110, 1000], [1700, 1000]], { noMotor: true, speed: 300, next: '2153' })
-band('2153', 'Ausschleusung 2153', [[1700, 1000], [1460, 1000]], { noMotor: true, speed: 240, kind: 'rollen', end: 'take', takeMs: 1500, robot: 'Handplatz' })
+band('2153', 'Ausschleusung 2153', [[1700, 1000], [1460, 1000]], { noMotor: true, speed: 240, kind: 'rollen', end: 'take', takeMs: 400, robot: 'Handplatz' })
 
 // upper level: robots 4-6
 band('2211', 'Zulauf 2211 (Ebene oben)', [[1180, TOP_Y], [1500, TOP_Y]], { motorTag: 'M_2211', jam: true, next: '2212' })
@@ -142,7 +142,7 @@ ls('2211', 40, 'B2211_Einlauf', 'Lichtschranke 2211 Einlauf Ebene oben', 'B2211'
 sorter('2231', TOP_Y, 2120, LANES.slice(6), 2560, '2241', 'M_2231')
 LANES.slice(6).forEach(l => lane(l, TOP_Y))
 band('2241', 'Band 2241', [[2560, TOP_Y], [2610, TOP_Y], [2610, 1200], [2560, 1200]], { motorTag: 'M_2231', speed: 360, jam: true, next: '2242' })
-band('2242', 'Handplatz 2242', [[2560, 1200], [2240, 1200]], { noMotor: true, speed: 240, kind: 'rollen', end: 'take', takeMs: 1500, robot: 'Handplatz' })
+band('2242', 'Handplatz 2242', [[2560, 1200], [2240, 1200]], { noMotor: true, speed: 240, kind: 'rollen', end: 'take', takeMs: 400, robot: 'Handplatz' })
 
 // ---------- pallet side
 
@@ -205,7 +205,7 @@ band('5305', 'Rollenbahn 5305', [[70, 320], [70, 440]], { motorTag: 'M_G1', spee
 band('5306', 'Rollenbahn 5306', [[70, 440], [70, 560]], { motorTag: 'M_G1', speed: 220, width: PW, kind: 'rollen', next: '5307' })
 band('5307', 'Abholplatz 5307', [[70, 560], [70, 680]], { noMotor: true, speed: 200, width: PW, kind: 'rollen', end: 'take', takeMs: 3000, robot: 'Stapler' })
 ls('5231', 100, 'B5231_Etikettierpos', 'Lichtschranke 5231: Palette unter dem Logopak-Etikettierer', 'B5231')
-ls('5241', 82, 'B5241_Drehtisch', 'Lichtschranke 5241: Palette auf dem Drehtisch', 'B5241')
+ls('5241', 45, 'B5241_Drehtisch', 'Lichtschranke 5241: Palette auf dem Drehtisch', 'B5241')
 ls('5302', 142, 'B5302_Lift_oben', 'Lichtschranke 5302: Palette im Lift oben', 'B5302')
 ls('5307', 112, 'B5307_Abholplatz', 'Lichtschranke 5307: Palette am Abholplatz für den Stapler', 'B5307')
 const stempel = Q('Y_5232_Etikett_ab', 'Logopak 5232: Etikett andrücken')

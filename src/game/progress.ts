@@ -46,8 +46,9 @@ export function worldDone(p: Progress, w: World | undefined): boolean {
 }
 
 export function worldUnlocked(p: Progress, n: number, content: Record<string, World>): boolean {
-  if (n === 1 || p.settings.unlockAll) return true
-  const prev = WORLDS.find(w => w.n === n - 1)!
+  const meta = WORLDS.find(w => w.n === n)
+  if (n === 1 || p.settings.unlockAll || meta?.open) return true
+  const prev = meta?.after ? WORLDS.find(w => w.id === meta.after)! : WORLDS.find(w => w.n === n - 1)!
   return worldDone(p, content[prev.id])
 }
 

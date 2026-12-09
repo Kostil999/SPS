@@ -9,7 +9,7 @@ export function WorldScreen({ id }: { id: string }) {
   const meta = WORLDS.find(w => w.id === id)
   const world = CONTENT[id]
   if (!meta || !world) return <div className="empty-screen">Мир не найден. <a href="#/">На главную</a></div>
-  if (!worldUnlocked(p, meta.n, CONTENT)) return <div className="empty-screen">Этот мир откроется после испытаний мира {meta.n - 1}. <a href="#/">На главную</a></div>
+  if (!worldUnlocked(p, meta.n, CONTENT)) return <div className="empty-screen">Этот мир откроется после испытаний мира {meta.after ? WORLDS.find(w => w.id === meta.after)?.n : meta.n - 1}. <a href="#/">На главную</a></div>
   const chOpen = challengesUnlocked(p, world)
   return (
     <div className={`screen world-screen theme-${meta.theme}`}>
