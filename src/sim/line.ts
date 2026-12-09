@@ -20,6 +20,10 @@ export interface Item {
   load?: number
   /** Pallet type, for example EURO EPAL */
   ptype?: string
+  /** Article index of a carton (Halle: which pickpoint it belongs to) */
+  article?: number
+  /** Pallet wrapped with stretch film */
+  wrap?: boolean
   /** Time the item could not move while the conveyor ran */
   blockedMs: number
   /** Time the item has been standing at the end of a 'take' conveyor */
