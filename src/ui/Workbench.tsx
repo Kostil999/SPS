@@ -1,0 +1,144 @@
+// The working place: machine with its operator panel, CPU controls, program editor, tags and I/O.
+// Used by lessons, challenges and the sandbox.
+import { type ReactNode, useEffect, useMemo, useState } from 'react'
+import { type PaletteKind, Plc, type Project, withInstances } from '../engine'
+import { makeMachine } from '../content/machines'
+import { type Check, type CheckResult, runCheck } from '../game/check'
+import { Simulation } from '../sim/simulation'
+import { ButtonPanel } from './Controls'
+import { IoPanel } from './IoPanel'
+import { Editor } from './kop/Editor'
+import { LineScene } from './scenes/LineScene'
+import { SclEditor } from './SclEditor'
+import { setProgress, useProgress } from './store'
+import { TagTable } from './TagTable'
+import { useSimLoop } from './useSim'
+
+interface Props {
+  machine: string
+  project: Project
+  onProject(p: Project): void
+  palette?: PaletteKind[]
+  check?: Check
+  checkLabel?: string
+  onCheck?(r: CheckResult): void
+  /** text of the lesson or the task, shown above */
+  top?: ReactNode
+  fixedTags: Set<string>
+  /** result banner of the last check, shown under the CPU bar */
+  result?: CheckResult | null
+}
+
+const CYCLES = [10, 20, 50]
+
+export function Workbench({ machine, project, onProject, palette, check, checkLabel, onCheck, top, fixedTags, result }: Props) {
+  const settings = useProgress().settings
+  const line = useMemo(() => makeMachine(machine), [machine])
+  const runPlc = useMemo(() => new Plc({ tags: [], dbs: [], instances: [], blocks: [] }), [])
+  const sim = useMemo(() => new Simulation(runPlc, line), [runPlc, line])
+  const [loaded, setLoaded] = useState<Project | null>(null)
+  const [tab, setTab] = useState<'prog' | 'tags' | 'io'>('prog')
+  const [view, setView] = useState<'KOP' | 'FUP'>('KOP')
+  const [runErrors, setRunErrors] = useState<string | null>(null)
+  const [checking, setChecking] = useState(false)
+  const redraw = useSimLoop(sim)
+  const block = project.blocks[0]
+  const scl = block.lang === 'SCL'
+
+  const full = useMemo(() => withInstances(project), [project])
+  const labelPlc = useMemo(() => new Plc(full), [full])
+  const errors = labelPlc.errors
+
+  // editing stops the CPU, like changing the program offline: download again with Пуск
+  useEffect(() => {
+    if (loaded && loaded !== project && runPlc.mode === 'RUN') { runPlc.stop(); redraw() }
+  }, [project, loaded, runPlc, redraw])
+
+  useEffect(() => { runPlc.cycleMs = settings.cycleMs }, [settings.cycleMs, runPlc])
+
+  const online = runPlc.mode === 'RUN' && loaded === project
+  const paused = !sim.running
+
+  const start = () => {
+    runPlc.load(full)
+    runPlc.cycleMs = settings.cycleMs
+    if (runPlc.errors.length) { setRunErrors(runPlc.errors[0].message); redraw(); return }
+    setRunErrors(null)
+    line.reset()
+    runPlc.start()
+    sim.running = true
+    setLoaded(project)
+    redraw()
+  }
+  const stop = () => { runPlc.stop(); redraw() }
+
+  const doCheck = () => {
+    if (!check || !onCheck) return
+    setChecking(true)
+    setTimeout(() => {
+      const r = runCheck(project, check, makeMachine)
+      setChecking(false)
+      onCheck(r)
+    }, 30)
+  }
+
+  const values = online ? (name: string) => { try { return String(runPlc.read(name)) } catch { return '' } } : undefined
+
+  return (
+    <div className="bench">
+      <div className="bench-top">{top}</div>
+      <div className="bench-left">
+        <div className="tabs bench-tabs">
+          <button className={tab === 'prog' ? 'on' : ''} onClick={() => setTab('prog')}>Программа</button>
+          <button className={tab === 'tags' ? 'on' : ''} onClick={() => setTab('tags')}>Теги</button>
+          <button className={`only-phone${tab === 'io' ? ' on' : ''}`} onClick={() => setTab('io')}>I/O</button>
+        </div>
+        {tab === 'prog' && (scl ? (
+          <SclEditor project={project} source={block.source ?? ''} plc={online ? runPlc : labelPlc} online={online} errors={errors}
+            onChange={src => onProject({ ...project, blocks: [{ ...block, source: src }, ...project.blocks.slice(1)] })} />
+        ) : (
+          <Editor project={project} onChange={onProject} plc={online ? runPlc : labelPlc} online={online} errors={errors}
+            palette={palette} view={view} onView={setView} />
+        ))}
+        {tab === 'tags' && <TagTable project={project} fixed={fixedTags} onChange={onProject} values={values} />}
+        {tab === 'io' && <IoPanel plant={line} plc={runPlc} />}
+      </div>
+
+      <div className="bench-right">
+        <section className="stage">
+          <LineScene line={line} plc={runPlc} />
+          <ButtonPanel line={line} paused={paused} onChange={redraw} />
+          {paused && <p className="hint">Пауза: кнопки фиксируются, нажми ещё раз, чтобы отпустить.</p>}
+        </section>
+
+        <section className="cpu-bar">
+          {runPlc.mode === 'RUN'
+            ? <button className="cpu-btn stop" onClick={stop}>■ Стоп</button>
+            : <button className="cpu-btn run" onClick={start}>▶ Пуск</button>}
+          <button onClick={() => { sim.running = !sim.running; redraw() }}>{paused ? '▶ Дальше' : '❚❚ Пауза'}</button>
+          <button disabled={!paused} onClick={() => { sim.cycle(); redraw() }}>Шаг</button>
+          <button onClick={() => { sim.speed = sim.speed === 1 ? 0.25 : 1; redraw() }}>{sim.speed === 1 ? '1×' : '¼×'}</button>
+          <select value={settings.cycleMs} onChange={e => setProgress(p => ({ ...p, settings: { ...p.settings, cycleMs: Number(e.target.value) } }))} aria-label="Время цикла">
+            {CYCLES.map(c => <option key={c} value={c}>{c} мс</option>)}
+          </select>
+          <button onClick={() => { line.reset(); redraw() }}>Сброс машины</button>
+          <span className={`cpu ${runPlc.mode === 'RUN' ? 'run' : 'stop'}`}>{runPlc.mode}</span>
+          <span className="cycle-info">№{runPlc.cycles} · {(runPlc.timeMs / 1000).toFixed(1)} с</span>
+        </section>
+        {runPlc.mode !== 'RUN' && loaded && loaded !== project && <p className="hint">Программа изменена. Нажми ▶ Пуск, чтобы загрузить её в CPU.</p>}
+        {runErrors && <div className="diag">Не загружается: {runErrors}</div>}
+        {runPlc.diag.length > 0 && runPlc.mode === 'STOP' && <div className="diag">Диагностический буфер: {runPlc.diag[0].message}</div>}
+
+        {check && onCheck && (
+          <button className="check-btn" disabled={checking} onClick={doCheck}>{checking ? 'Проверяю…' : (checkLabel ?? 'Проверить')}</button>
+        )}
+        {result && (
+          <div className={`result ${result.ok ? 'ok' : 'bad'}`}>
+            <b>{result.ok ? 'Работает!' : 'Пока нет'}</b> {result.message}
+          </div>
+        )}
+        <div className="only-desk"><IoPanel plant={line} plc={runPlc} /></div>
+      </div>
+    </div>
+  )
+}

@@ -2,36 +2,41 @@
 import type { Plc } from '../engine'
 import type { Plant } from '../sim/plant'
 
+const isBit = (a: string) => /^%[IQ]\d+\.\d$/.test(a)
+
 export function IoPanel({ plant, plc }: { plant: Plant; plc: Plc }) {
+  const row = (p: Plant['inputs'][number], input: boolean) => {
+    if (!isBit(p.address)) {
+      let v = ''
+      try { v = String(plc.read(p.address)) } catch { v = '?' }
+      return (
+        <div key={p.address} className="io-row">
+          <span className="led word" />
+          <code>{p.address}</code>
+          <span className="io-tag" title={p.label}>{p.tag}</span>
+          <span className="io-val">{v}</span>
+        </div>
+      )
+    }
+    const on = input ? plc.getInput(p.address) : plc.getOutput(p.address)
+    return (
+      <div key={p.address} className={`io-row${on ? ' on' : ''}`}>
+        <span className={`led ${input ? 'in' : 'out'}`} />
+        <code>{p.address}</code>
+        <span className="io-tag" title={p.label}>{p.tag}</span>
+        <span className="io-val">{on ? 1 : 0}</span>
+      </div>
+    )
+  }
   return (
     <div className="io">
       <div className="io-group">
         <div className="io-head">Входы (I)</div>
-        {plant.inputs.map(p => {
-          const on = plc.getInput(p.address)
-          return (
-            <div key={p.address} className={`io-row${on ? ' on' : ''}`}>
-              <span className="led in" />
-              <code>{p.address}</code>
-              <span className="io-tag">"{p.tag}"</span>
-              <span className="io-val">{on ? 1 : 0}</span>
-            </div>
-          )
-        })}
+        {plant.inputs.map(p => row(p, true))}
       </div>
       <div className="io-group">
         <div className="io-head">Выходы (Q)</div>
-        {plant.outputs.map(p => {
-          const on = plc.getOutput(p.address)
-          return (
-            <div key={p.address} className={`io-row${on ? ' on' : ''}`}>
-              <span className="led out" />
-              <code>{p.address}</code>
-              <span className="io-tag">"{p.tag}"</span>
-              <span className="io-val">{on ? 1 : 0}</span>
-            </div>
-          )
-        })}
+        {plant.outputs.map(p => row(p, false))}
       </div>
     </div>
   )

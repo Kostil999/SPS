@@ -1,27 +1,25 @@
 import { useEffect, useState } from 'react'
+import { ChallengeScreen } from './ChallengeScreen'
 import { Home } from './Home'
+import { LessonScreen } from './LessonScreen'
+import { type Route, parseRoute } from './nav'
 import { Sandbox } from './Sandbox'
-
-export type Route = { name: 'home' } | { name: 'sandbox'; plant?: string }
-
-const parse = (): Route => {
-  const h = location.hash.replace(/^#\/?/, '')
-  const [name, arg] = h.split('/')
-  if (name === 'sandbox') return { name: 'sandbox', plant: arg }
-  return { name: 'home' }
-}
-
-export function go(r: Route) {
-  location.hash = r.name === 'home' ? '' : `/${r.name}${'plant' in r && r.plant ? '/' + r.plant : ''}`
-}
+import { Settings } from './Settings'
+import { WorldScreen } from './WorldScreen'
 
 export function App() {
-  const [route, setRoute] = useState<Route>(parse)
+  const [route, setRoute] = useState<Route>(parseRoute)
   useEffect(() => {
-    const on = () => setRoute(parse())
+    const on = () => setRoute(parseRoute())
     addEventListener('hashchange', on)
     return () => removeEventListener('hashchange', on)
   }, [])
-  if (route.name === 'sandbox') return <Sandbox plantId={route.plant ?? 'band'} />
-  return <Home />
+  switch (route.name) {
+    case 'world': return <WorldScreen key={route.id} id={route.id} />
+    case 'lesson': return <LessonScreen key={route.id} id={route.id} />
+    case 'challenge': return <ChallengeScreen key={route.id} id={route.id} daily={route.daily} />
+    case 'sandbox': return <Sandbox key={route.machine} machine={route.machine ?? 'band'} />
+    case 'settings': return <Settings />
+    default: return <Home />
+  }
 }

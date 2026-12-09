@@ -9,6 +9,7 @@ import { Memory, wrapInt } from './memory'
 import { type InstanceType, type Project } from './project'
 import { INSTANCE_FIELDS, Symbols, layoutDb } from './symbols'
 import { type DataType, type MemRef, type Ref, type Value, PlcError } from './types'
+import { type Expr, type Stmt, type Target, parseScl, walkOperands } from './scl'
 
 export type Mode = 'STOP' | 'RUN'
 
@@ -17,6 +18,8 @@ export interface CompileError {
   block?: string
   network?: string
   elem?: string
+  /** SCL line */
+  line?: number
   message: string
 }
 
@@ -26,7 +29,7 @@ export interface DiagEntry {
   message: string
 }
 
-type InstState = Record<string, Value> & { _run?: boolean; _start?: number; _prevIn?: boolean; _prevCd?: boolean }
+export type InstState = Record<string, Value> & { _run?: boolean; _start?: number; _prevIn?: boolean }
 
 const MAX_STEPS = 200000
 const MAX_CALL_DEPTH = 16
@@ -50,6 +53,10 @@ export class Plc {
   errors: CompileError[] = []
   /** Diagnostic buffer: why the CPU stopped and other events */
   diag: DiagEntry[] = []
+  /** SCL online view: per block, lines that ran in the last cycle and the value written there */
+  sclTrace = new Map<string, Map<number, string>>()
+  private scl = new Map<string, Stmt[]>()
+  private locals = new Map<string, Value>()
   private firstCycle = true
   private steps = 0
 
@@ -65,6 +72,7 @@ export class Plc {
     this.mode = 'STOP'
     this.errors = []
     this.diag = []
+    this.locals.clear()
     this.mem = new Memory()
     this.inst.clear()
     this.flow.clear()
@@ -90,7 +98,11 @@ export class Plc {
     if (!project.blocks.some(b => b.kind === 'OB' && b.number === 1)) {
       this.errors.push({ message: 'В программе нет OB1 (Main): CPU нечего выполнять' })
     }
-    for (const b of project.blocks) this.checkBlock(b)
+    this.scl.clear()
+    for (const b of project.blocks) {
+      if (b.lang === 'SCL') this.checkScl(b)
+      else this.checkBlock(b)
+    }
     return this.errors
   }
 
@@ -117,6 +129,7 @@ export class Plc {
     }
     this.mem.I.set(this.inputs.subarray(0, this.mem.I.length))
     this.flow.clear()
+    this.sclTrace.clear()
     this.steps = 0
     try {
       if (this.firstCycle) {
@@ -142,6 +155,15 @@ export class Plc {
     const r = mustBit(address, 'I')
     if (v) this.inputs[r.byte] |= 1 << r.bit!
     else this.inputs[r.byte] &= ~(1 << r.bit!)
+  }
+
+  /** Sets an input word (an Int from a device, for example a pallet type): setInputWord('%IW4', 3). */
+  setInputWord(address: string, v: number): void {
+    const r = parseAddress(address)
+    if (!r || r.area !== 'I' || r.type === 'Bool') throw new PlcError(`${address}: нужно входное слово`)
+    const x = v & 0xffff
+    this.inputs[r.byte] = x >> 8
+    this.inputs[r.byte + 1] = x & 0xff
   }
 
   getInput(address: string): boolean {
@@ -210,6 +232,9 @@ export class Plc {
           case 'SER': e.items.forEach(walk); break
           case 'PAR':
             if (e.branches.length === 0) this.errors.push({ ...where, elem: e.id, message: 'Пустое ответвление' })
+            for (const br of e.branches) {
+              if (br.k === 'SER' && br.items.length === 0) this.errors.push({ ...where, elem: br.id, message: 'Пустая параллельная ветвь: поставь в неё контакт или удали её' })
+            }
             e.branches.forEach(walk); break
         }
       }
@@ -226,7 +251,175 @@ export class Plc {
             break
         }
       }
-      if (n.outputs.length === 0) this.errors.push({ ...where, message: 'Сеть без выхода: в конце ступени нужна катушка или блок' })
+      const hasBox = (e: Elem): boolean => ['TON', 'TOF', 'TP', 'CTU', 'CTD'].includes(e.k) || (e.k === 'SER' && e.items.some(hasBox)) || (e.k === 'PAR' && e.branches.some(hasBox))
+      if (n.outputs.length === 0 && !hasBox(n.logic)) this.errors.push({ ...where, message: 'Сеть без выхода: в конце ступени нужна катушка или блок' })
+    }
+  }
+
+  private checkScl(b: Block): void {
+    let prog: Stmt[]
+    try {
+      prog = parseScl(b.source ?? '')
+    } catch (e) {
+      const m = /^Строка (\d+)/.exec(msg(e))
+      this.errors.push({ block: b.name, line: m ? Number(m[1]) : undefined, message: msg(e) })
+      return
+    }
+    walkOperands(prog, (text, line, write) => {
+      try {
+        const r = this.syms.resolve(text)
+        if (write && r.kind === 'const') throw new PlcError(`в константу ${text} нельзя записать`)
+        if (write && r.kind === 'mem' && r.area === 'I') throw new PlcError(`${text} это вход, в него нельзя писать`)
+        if (write && r.kind === 'inst') throw new PlcError(`${text}: выходы таймера пишет сам таймер`)
+      } catch (e) {
+        this.errors.push({ block: b.name, line, message: `Строка ${line}: ${msg(e)}` })
+      }
+    })
+    const check = (list: Stmt[]) => {
+      for (const st of list) {
+        if (st.s === 'call') {
+          const i = this.syms.instance(st.inst)
+          if (!i) this.errors.push({ block: b.name, line: st.line, message: `Строка ${st.line}: экземпляр "${st.inst}" не объявлен` })
+          else if (i.type !== st.type) this.errors.push({ block: b.name, line: st.line, message: `Строка ${st.line}: "${st.inst}" это ${i.type}, а вызван как ${st.type}` })
+        }
+        if (st.s === 'fc' && !this.project.blocks.some(x => x.name.toLowerCase() === st.name.toLowerCase())) {
+          this.errors.push({ block: b.name, line: st.line, message: `Строка ${st.line}: блок "${st.name}" не найден` })
+        }
+        if (st.s === 'if') { st.branches.forEach(x => check(x.body)); if (st.else) check(st.else) }
+        if (st.s === 'case') { st.cases.forEach(x => check(x.body)); if (st.else) check(st.else) }
+        if (st.s === 'for' || st.s === 'while' || st.s === 'repeat') check(st.body)
+      }
+    }
+    check(prog)
+    this.scl.set(b.name, prog)
+  }
+
+  private execList(list: Stmt[], trace: Map<number, string>, depth: number): void {
+    for (const st of list) {
+      this.tick()
+      if (!trace.has(st.line)) trace.set(st.line, '')
+      switch (st.s) {
+        case 'set': {
+          const v = this.evalScl(st.value)
+          this.assign(st.target, v)
+          trace.set(st.line, this.showTarget(st.target))
+          break
+        }
+        case 'if': {
+          const hit = st.branches.find(b => Boolean(this.evalScl(b.cond)))
+          if (hit) this.execList(hit.body, trace, depth)
+          else if (st.else) this.execList(st.else, trace, depth)
+          break
+        }
+        case 'case': {
+          const v = Number(this.evalScl(st.value))
+          trace.set(st.line, String(v))
+          const hit = st.cases.find(c => c.labels.some(([a, b]) => v >= a && v <= b))
+          if (hit) this.execList(hit.body, trace, depth)
+          else if (st.else) this.execList(st.else, trace, depth)
+          break
+        }
+        case 'for': {
+          const from = Number(this.evalScl(st.from))
+          const to = Number(this.evalScl(st.to))
+          const by = st.by ? Number(this.evalScl(st.by)) : 1
+          if (by === 0) throw new PlcError(`Строка ${st.line}: шаг FOR равен 0, цикл бесконечный`)
+          try {
+            for (let i = from; by > 0 ? i <= to : i >= to; i += by) {
+              this.assign(st.v, i)
+              this.execList(st.body, trace, depth)
+            }
+          } catch (e) { if (e !== EXIT) throw e }
+          break
+        }
+        case 'while':
+          try {
+            while (this.evalScl(st.cond)) this.execList(st.body, trace, depth)
+          } catch (e) { if (e !== EXIT) throw e }
+          break
+        case 'repeat':
+          try {
+            do this.execList(st.body, trace, depth)
+            while (!this.evalScl(st.cond))
+          } catch (e) { if (e !== EXIT) throw e }
+          break
+        case 'exit': throw EXIT
+        case 'return': throw RETURN
+        case 'fc': {
+          const b = this.project.blocks.find(x => x.name.toLowerCase() === st.name.toLowerCase())!
+          this.runBlock(b, depth + 1)
+          break
+        }
+        case 'call': {
+          const s = this.instState(st.inst)
+          const arg = (k: string, d: Value) => (st.ins[k] ? this.evalScl(st.ins[k]) : d)
+          if (st.type === 'TON' || st.type === 'TOF' || st.type === 'TP') {
+            if (st.ins.PT) s.PT = Number(arg('PT', 0))
+            timer(st.type, s, Boolean(arg('IN', false)), this.timeMs)
+          } else if (st.type === 'CTU') {
+            counter('CTU', s, Boolean(arg('CU', false)), Boolean(arg('R', false)), Number(arg('PV', s.PV)))
+          } else {
+            counter('CTD', s, Boolean(arg('CD', false)), Boolean(arg('LD', false)), Number(arg('PV', s.PV)))
+          }
+          for (const [k, t] of Object.entries(st.outs)) {
+            if (!(k in s)) throw new PlcError(`Строка ${st.line}: у ${st.type} нет выхода ${k}`)
+            this.assign(t, s[k])
+          }
+          trace.set(st.line, `Q=${s.Q ? 1 : 0}${st.type.startsWith('CT') ? ` CV=${s.CV}` : ` ET=${s.ET}ms`}`)
+          break
+        }
+      }
+    }
+  }
+
+  private showTarget(t: Target): string {
+    const v = t.e === 'local' ? this.locals.get(t.name) : this.get(this.syms.resolve(t.text))
+    if (v === undefined) return ''
+    return typeof v === 'boolean' ? (v ? 'TRUE' : 'FALSE') : String(Math.round(Number(v) * 1000) / 1000)
+  }
+
+  private assign(t: Target, v: Value): void {
+    if (t.e === 'local') this.locals.set(t.name, v)
+    else this.put(this.syms.resolve(t.text), v)
+  }
+
+  private evalScl(e: Expr): Value {
+    switch (e.e) {
+      case 'lit': return e.v
+      case 'op': return this.get(this.syms.resolve(e.text))
+      case 'local': return this.locals.get(e.name) ?? 0
+      case 'un': {
+        const x = this.evalScl(e.x)
+        if (e.op === '-') return -Number(x)
+        return typeof x === 'boolean' ? !x : ~Number(x)
+      }
+      case 'bin': {
+        const a = this.evalScl(e.a)
+        const b = this.evalScl(e.b)
+        switch (e.op) {
+          case 'AND': return typeof a === 'boolean' || typeof b === 'boolean' ? Boolean(a) && Boolean(b) : Number(a) & Number(b)
+          case 'OR': return typeof a === 'boolean' || typeof b === 'boolean' ? Boolean(a) || Boolean(b) : Number(a) | Number(b)
+          case 'XOR': return typeof a === 'boolean' || typeof b === 'boolean' ? Boolean(a) !== Boolean(b) : Number(a) ^ Number(b)
+          case '=': return Number(a) === Number(b)
+          case '<>': return Number(a) !== Number(b)
+          case '<': return Number(a) < Number(b)
+          case '>': return Number(a) > Number(b)
+          case '<=': return Number(a) <= Number(b)
+          case '>=': return Number(a) >= Number(b)
+          case '+': return Number(a) + Number(b)
+          case '-': return Number(a) - Number(b)
+          case '*': return Number(a) * Number(b)
+          case '/': {
+            if (Number(b) === 0) throw new PlcError('Деление на 0 в SCL')
+            const r = Number(a) / Number(b)
+            return Number.isInteger(Number(a)) && Number.isInteger(Number(b)) ? Math.trunc(r) : r
+          }
+          case 'MOD':
+            if (Number(b) === 0) throw new PlcError('MOD на 0 в SCL')
+            return Number(a) % Number(b)
+        }
+        throw new PlcError(`неизвестная операция ${e.op}`)
+      }
     }
   }
 
@@ -234,6 +427,16 @@ export class Plc {
 
   private runBlock(b: Block, depth: number): void {
     if (depth > MAX_CALL_DEPTH) throw new PlcError(`Слишком глубокая вложенность вызовов (${b.name}). CPU ушёл в STOP`)
+    if (b.lang === 'SCL') {
+      const trace = new Map<number, string>()
+      this.sclTrace.set(b.name, trace)
+      try {
+        this.execList(this.scl.get(b.name) ?? [], trace, depth)
+      } catch (e) {
+        if (e !== RETURN) throw e
+      }
+      return
+    }
     for (const n of b.networks) this.runNetwork(n, depth)
   }
 
@@ -272,31 +475,16 @@ export class Plc {
       }
       case 'CTU': {
         const st = this.instState(e.inst)
-        st.PV = this.num(e.pv)
-        st.R = e.r ? this.bit(e.r) : false
-        if (st.R) st.CV = 0
-        else if (pin && !st._prevIn) st.CV = Math.min(32767, (st.CV as number) + 1)
-        st._prevIn = pin
-        st.CU = pin
-        st.Q = (st.CV as number) >= (st.PV as number)
-        if ('QU' in st) st.QU = st.Q
+        counter('CTU', st, pin, e.r ? this.bit(e.r) : false, this.num(e.pv))
         if (e.cv) this.put(this.syms.resolve(e.cv), st.CV)
         out = st.Q as boolean
         break
       }
       case 'CTD': {
         const st = this.instState(e.inst)
-        st.PV = this.num(e.pv)
-        st.LD = e.ld ? this.bit(e.ld) : false
-        if (st.LD) st.CV = st.PV
-        else if (pin && !st._prevCd) st.CV = Math.max(-32768, (st.CV as number) - 1)
-        st._prevCd = pin
-        st.CD = pin
-        const q = (st.CV as number) <= 0
-        if ('QD' in st) st.QD = q
-        else st.Q = q
+        counter('CTD', st, pin, e.ld ? this.bit(e.ld) : false, this.num(e.pv))
         if (e.cv) this.put(this.syms.resolve(e.cv), st.CV)
-        out = q
+        out = st.Q as boolean
         break
       }
       case 'SER': {
@@ -431,6 +619,29 @@ export function timer(kind: 'TON' | 'TOF' | 'TP', st: InstState, inp: boolean, n
     if (!inp) st.ET = 0
   }
 }
+
+/** IEC counters. CTU: R resets, a rising edge on CU counts up. CTD: LD loads PV, a rising edge on CD counts down. */
+export function counter(kind: 'CTU' | 'CTD', st: InstState, inp: boolean, resetOrLoad: boolean, pv: number): void {
+  st.PV = pv
+  if (kind === 'CTU') {
+    st.R = resetOrLoad
+    if (resetOrLoad) st.CV = 0
+    else if (inp && !st._prevIn) st.CV = Math.min(32767, (st.CV as number) + 1)
+    st._prevIn = inp
+    st.CU = inp
+    st.Q = (st.CV as number) >= pv
+  } else {
+    st.LD = resetOrLoad
+    if (resetOrLoad) st.CV = pv
+    else if (inp && !st._prevIn) st.CV = Math.max(-32768, (st.CV as number) - 1)
+    st._prevIn = inp
+    st.CD = inp
+    st.Q = (st.CV as number) <= 0
+  }
+}
+
+const EXIT = { exit: true }
+const RETURN = { ret: true }
 
 function compare(op: string, a: number, b: number): boolean {
   switch (op) {

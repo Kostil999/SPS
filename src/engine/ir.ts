@@ -68,6 +68,8 @@ export interface Block {
   lang: Lang
   title?: string
   networks: Network[]
+  /** SCL source text for lang = SCL */
+  source?: string
 }
 
 /** Power of one element in the last cycle, for the online view. */
@@ -79,7 +81,9 @@ export interface Flow {
 // ---------- small builders, used by lessons and tests ----------
 
 let seq = 0
-const nid = (p: string) => `${p}${++seq}`
+const session = Math.random().toString(36).slice(2, 6)
+/** New unique element id. Unique across sessions too, so saved programs never clash with new elements. */
+export const nid = (p: string) => `${p}${session}${(++seq).toString(36)}`
 
 export const NO = (op: Operand): Elem => ({ k: 'NO', id: nid('e'), op })
 export const NC = (op: Operand): Elem => ({ k: 'NC', id: nid('e'), op })

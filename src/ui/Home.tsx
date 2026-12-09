@@ -1,47 +1,107 @@
+import { CONTENT } from '../content'
+import { findChallenge } from '../game/lookup'
+import { dailyIds, lessonUnlocked, rankOf, today, worldDone, worldUnlocked } from '../game/progress'
 import { WORLDS } from '../game/worlds'
-import { go } from './App'
+import { go } from './nav'
+import { useProgress } from './store'
 
 export function Home() {
+  const p = useProgress()
+  const rank = rankOf(p.xp)
+  const day = today()
+  const ids = p.daily.day === day ? p.daily.ids : dailyIds(p, CONTENT, day)
+  const doneToday = p.daily.day === day ? p.daily.done : []
+  // where to continue: first unfinished lesson of the first unfinished world
+  let next: { label: string; go: () => void } | null = null
+  for (const meta of WORLDS) {
+    const w = CONTENT[meta.id]
+    if (!w || !worldUnlocked(p, meta.n, CONTENT)) continue
+    const li = w.lessons.findIndex((l, i) => !p.lessons[l.id] && lessonUnlocked(p, w, i))
+    if (li >= 0) { const l = w.lessons[li]; next = { label: `Мир ${meta.n}: ${l.title}`, go: () => go({ name: 'lesson', id: l.id }) }; break }
+    const c = w.challenges.find(x => !p.stars[x.id])
+    if (c) { next = { label: `Мир ${meta.n}, испытание: ${c.title}`, go: () => go({ name: 'challenge', id: c.id }) }; break }
+  }
   return (
     <div className="home">
       <header className="home-head">
         <div className="hazard" />
         <div className="home-title">
           <span className="logo">SPS</span>
-          <div>
+          <div className="home-title-text">
             <h1>SPS-тренажёр</h1>
-            <p>Программирование Siemens S7 в стиле TIA Portal: от первой лампы до целой линии</p>
+            <p>Siemens S7 в стиле TIA Portal: от первой лампы до целой линии</p>
           </div>
+          <button className="icon-btn" onClick={() => go({ name: 'settings' })} aria-label="Настройки">⚙</button>
+        </div>
+        <div className="rank">
+          <span className="rank-name">{rank.name}</span>
+          <span className="rank-xp">{p.xp} XP{rank.next ? ` · до ${rank.next.name} ${rank.next.xp - p.xp}` : ''}</span>
+          <span className="rank-streak">🔥 {p.streak.count} дн.</span>
         </div>
       </header>
 
       <section className="cards">
-        <div className="card mission locked">
+        {next && (
+          <button className="card continue-card" onClick={next.go}>
+            <div className="card-kicker">Продолжить</div>
+            <div className="card-title">{next.label}</div>
+            <span className="card-go">Дальше</span>
+          </button>
+        )}
+        <div className={`card mission${ids.length ? '' : ' locked'}`}>
           <div className="card-kicker">Ежедневная миссия · 10-15 минут</div>
-          <div className="card-title">Откроется после первого урока</div>
-          <p>Каждый день новое короткое задание по пройденным мирам.</p>
+          {ids.length === 0 ? (
+            <>
+              <div className="card-title">Откроется после уроков первого мира</div>
+              <p>Каждый день три задачи по пройденному: повторение и новое испытание.</p>
+            </>
+          ) : (
+            <>
+              <div className="card-title">{doneToday.length === ids.length ? 'Миссия выполнена, до завтра!' : `Сделано ${doneToday.length} из ${ids.length}`}</div>
+              <ol className="mission-list">
+                {ids.map(id => {
+                  const f = findChallenge(id)
+                  if (!f) return null
+                  return (
+                    <li key={id}>
+                      <button className={doneToday.includes(id) ? 'done' : ''} onClick={() => go({ name: 'challenge', id, daily: true })}>
+                        <span>{doneToday.includes(id) ? '✓' : '○'}</span> {f.ch.title} <small>мир {f.meta.n}</small>
+                      </button>
+                    </li>
+                  )
+                })}
+              </ol>
+            </>
+          )}
         </div>
-        <button className="card sandbox-card" onClick={() => go({ name: 'sandbox', plant: 'band' })}>
-          <div className="card-kicker">Открыто</div>
-          <div className="card-title">Песочница: Band и лампа</div>
-          <p>Настоящий цикл SPS, онлайн-режим как в TIA Portal, пауза и шаг по циклам.</p>
-          <span className="card-go">Открыть</span>
+        <button className="card sandbox-card" onClick={() => go({ name: 'sandbox' })}>
+          <div className="card-kicker">Свободный режим</div>
+          <div className="card-title">Песочница</div>
+          <p>Любая машина, своя программа на KOP, FUP или SCL.</p>
         </button>
       </section>
 
       <h2 className="section-title">Миры</h2>
       <ol className="worlds">
-        {WORLDS.map(w => (
-          <li key={w.id} className={`world theme-${w.theme} locked`}>
-            <span className="world-n">{w.n}</span>
-            <div className="world-body">
-              <div className="world-title">{w.title}</div>
-              <div className="world-tag">{w.tagline}</div>
-              <div className="world-machine">{w.machine}</div>
-            </div>
-            <span className="world-state">скоро</span>
-          </li>
-        ))}
+        {WORLDS.map(meta => {
+          const w = CONTENT[meta.id]
+          const open = Boolean(w) && worldUnlocked(p, meta.n, CONTENT)
+          const total = w ? w.lessons.length + w.challenges.length : 0
+          const got = w ? w.lessons.filter(l => p.lessons[l.id]).length + w.challenges.filter(c => p.stars[c.id]).length : 0
+          return (
+            <li key={meta.id}>
+              <button className={`world theme-${meta.theme}${open ? '' : ' locked'}`} disabled={!open} onClick={() => go({ name: 'world', id: meta.id })}>
+                <span className="world-n">{meta.n}</span>
+                <div className="world-body">
+                  <div className="world-title">{meta.title}</div>
+                  <div className="world-tag">{meta.tagline}</div>
+                  {w && <div className="world-bar"><span style={{ width: `${(got / Math.max(1, total)) * 100}%` }} /></div>}
+                </div>
+                <span className="world-state">{!w ? 'скоро' : worldDone(p, w) ? '✓' : open ? `${got}/${total}` : '🔒'}</span>
+              </button>
+            </li>
+          )
+        })}
       </ol>
       <footer className="foot">Сборка {__BUILD__}. Прогресс хранится только на этом устройстве.</footer>
     </div>
