@@ -13,6 +13,7 @@ import { SclEditor } from './SclEditor'
 import { setProgress, useProgress } from './store'
 import { TagTable } from './TagTable'
 import { useSimLoop } from './useSim'
+import { ZoomScene } from './ZoomScene'
 
 interface Props {
   machine: string
@@ -27,11 +28,13 @@ interface Props {
   fixedTags: Set<string>
   /** result banner of the last check, shown under the CPU bar */
   result?: CheckResult | null
+  /** a big machine (the whole hall): the scene can be zoomed and scrolled */
+  wide?: boolean
 }
 
 const CYCLES = [10, 20, 50]
 
-export function Workbench({ machine, project, onProject, palette, check, checkLabel, onCheck, top, fixedTags, result }: Props) {
+export function Workbench({ machine, project, onProject, palette, check, checkLabel, onCheck, top, fixedTags, result, wide }: Props) {
   const settings = useProgress().settings
   const line = useMemo(() => makeMachine(machine), [machine])
   const runPlc = useMemo(() => new Plc({ tags: [], dbs: [], instances: [], blocks: [] }), [])
@@ -85,7 +88,7 @@ export function Workbench({ machine, project, onProject, palette, check, checkLa
   const values = online ? (name: string) => { try { return String(runPlc.read(name)) } catch { return '' } } : undefined
 
   return (
-    <div className="bench">
+    <div className={`bench${wide ? ' wide' : ''}`}>
       <div className="bench-top">{top}</div>
       <div className="bench-left">
         <div className="tabs bench-tabs">
@@ -106,7 +109,7 @@ export function Workbench({ machine, project, onProject, palette, check, checkLa
 
       <div className="bench-right">
         <section className="stage">
-          <LineScene line={line} plc={runPlc} />
+          {wide ? <ZoomScene><LineScene line={line} plc={runPlc} /></ZoomScene> : <LineScene line={line} plc={runPlc} />}
           <ButtonPanel line={line} paused={paused} onChange={redraw} />
           {paused && <p className="hint">Пауза: кнопки фиксируются, нажми ещё раз, чтобы отпустить.</p>}
         </section>

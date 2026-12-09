@@ -32,6 +32,8 @@ Vite + React 19 + TypeScript, vite-plugin-pwa, vitest. Шрифты Golos Text (
 3. Редактор KOP с перетаскиванием. Готово (плюс FUP и SCL).
 4. Миры 3-9. Готово.
 5. Мир 10: симулятор цеха Zentrale Palettierung по схеме `docs/zentrale-palettierung-hmi.jpeg` (на фото снизу вверх: левая часть, середина, правая часть). Готово в упрощённом виде: машины `z-rechts`, `z-mitte`, `z-links`, `z-gesamt`, вид HMI (`LineDef.hmi`).
+6. Halle: вторая песочница, вся линия 270077 одной машиной (`content/halle.ts`, устройства в `sim/halle.ts`: Tracking, Zelle, Transferwagen, Entstapler, Wickler, Ausgang). Номера по Safety Layout 270077_SafetyLayout_A2.1 и руководствам CSi 270077-2000 и 270077-4100. Рабочий пример на SCL в `content/halleProgramm.ts`, `halle.test.ts` гоняет его 6 минут без Störung. Экран `ui/HalleScreen.tsx` (маршрут `#/halle`).
+7. TIA Portal: `ui/TiaScreen.tsx` (маршрут `#/tia`), Portalansicht и Projektansicht для проекта Halle: дерево проекта, Übersetzen, Simulation (PLCSIM), Laden in Gerät, Online, Beobachten, Beobachtungstabelle, Gerätekonfiguration, HMI-Bild. Программа общая с песочницей Halle (ключи `halle:KOP`, `halle:SCL`). Сами PDF-руководства в репозиторий не кладём.
 
 ## Правила уроков
 

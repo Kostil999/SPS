@@ -3,6 +3,8 @@ import type { Plc } from '../../engine'
 import { Etikettierer, Kamera, PalettenAuftrag, Palettenplatz, Roboter } from '../../sim/devices'
 import { pointAt } from '../../sim/geom'
 import type { ConvDef, Item, Line } from '../../sim/line'
+import { Ausgang, Entstapler, Tracking, Transferwagen, Wickler, Zelle } from '../../sim/halle'
+import { AusgangView, EntstaplerView, HalleDecor, TcView, TrackingView, WicklerView, ZelleView } from './HalleViews'
 
 const BOX_COLOR = { S: '#c9955a', L: '#a8743a' }
 
@@ -14,6 +16,7 @@ function Carton({ it, w }: { it: Item; w: number }) {
       <rect x={-it.len / 2} y={-h / 2} width={it.len} height={h} rx="3" fill={fill} stroke={it.bump > 0 ? '#ff4b3e' : '#6e4a1f'} strokeWidth={it.bump > 0 ? 4 : 1.5} />
       {it.kind === 'karton' && <rect x={-it.len / 2} y={-3} width={it.len} height={6} fill="#e3cf9f" opacity="0.8" />}
       {it.kind === 'palette' && (it.load ?? 0) > 0 && <rect x={-it.len / 2 + 6} y={-h / 2 + 6} width={it.len - 12} height={h - 12} fill="#c9955a" stroke="#6e4a1f" />}
+      {it.wrap && <rect x={-it.len / 2 + 2} y={-h / 2 + 2} width={it.len - 4} height={h - 4} fill="#cfe9ff" opacity="0.45" stroke="#9cd2ff" strokeWidth="2" />}
       {it.label === 'ok' && <rect x={-it.len / 2 + 8} y={-h / 2 + 6} width={22} height={14} fill="#fbfaf5" stroke="#999" />}
       {it.label === 'bad' && <rect x={-it.len / 2 + 8} y={-h / 2 + 6} width={22} height={14} fill="#fbfaf5" stroke="#ff4b3e" strokeWidth="2" transform={`rotate(-25 ${-it.len / 2 + 19} ${-h / 2 + 13})`} />}
       {it.nio && <path d={`M${-12} ${-12} L12 12 M12 -12 L-12 12`} stroke="#d0201a" strokeWidth="4" />}
@@ -64,8 +67,8 @@ function HmiLabels({ c, line }: { c: ConvDef; line: Line }) {
       {c.robot && (
         <g transform={`translate(${end[0]} ${end[1] - w / 2 - 34})`}>
           <circle r="26" className={`hrob${locked ? ' locked' : waiting ? ' busy' : ''}`} />
-          <text y="7" textAnchor="middle" className="hrob-t">{c.robot === 'Handplatz' ? 'H' : c.robot.replace('Roboter ', 'R')}</text>
-          <text y="-34" textAnchor="middle" className="sc-small">{locked ? 'gesperrt' : c.robot === 'Handplatz' ? 'Handplatz' : ''}</text>
+          <text y="7" textAnchor="middle" className="hrob-t">{c.robot === 'Handplatz' ? 'H' : c.robot === 'Stapler' ? 'FLT' : c.robot.replace('Roboter ', 'R')}</text>
+          <text y="-34" textAnchor="middle" className="sc-small">{locked ? 'gesperrt' : c.robot === 'Handplatz' ? 'Handplatz' : c.robot === 'Stapler' ? 'Stapler' : ''}</text>
         </g>
       )}
     </g>
@@ -260,6 +263,7 @@ export function LineScene({ line, plc }: { line: Line; plc: Plc }) {
           <text x={vx + vw / 2} y={vy + 74} textAnchor="middle" className="sc-plate">Schaltschrank =A1</text>
         </g>
       )}
+      {def.id === 'halle' && <HalleDecor />}
       {def.conveyors.map(c => <Conveyor key={c.id} c={c} line={line} plc={plc} />)}
       {def.conveyors.map(c => (line.items.get(c.id) ?? []).map(it => {
         const p = pointAt(c.path, it.pos - it.len / 2)
@@ -285,6 +289,12 @@ export function LineScene({ line, plc }: { line: Line; plc: Plc }) {
             : d instanceof Palettenplatz ? <PalettenplatzView key={d.id} d={d} line={line} />
               : d instanceof Roboter ? <RoboterView key={d.id} d={d} line={line} />
                 : d instanceof PalettenAuftrag ? <AuftragView key={d.id} d={d} line={line} />
+                : d instanceof Zelle ? <ZelleView key={d.id} d={d} line={line} />
+                : d instanceof Transferwagen ? <TcView key={d.id} d={d} />
+                : d instanceof Entstapler ? <EntstaplerView key={d.id} d={d} />
+                : d instanceof Wickler ? <WicklerView key={d.id} d={d} line={line} />
+                : d instanceof Tracking ? <TrackingView key={d.id} d={d} line={line} />
+                : d instanceof Ausgang ? <AusgangView key={d.id} d={d} line={line} />
                 : null
       )}
       {(def.lamps ?? []).filter(l => l.at).map(l => (

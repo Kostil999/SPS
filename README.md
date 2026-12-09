@@ -12,6 +12,8 @@
 - **Адресация Siemens:** `%I`, `%Q`, `%M`, `%DB`, слова и двойные слова, таблица тегов.
 - **Инструкции:** контакты НО и НЗ, фронты P и N, NOT, катушки, S и R, сравнение, MOVE, ADD..MOD, TON, TOF, TP, CTU, CTD. В SCL IF, CASE, FOR, WHILE, REPEAT, вызов таймеров и счётчиков.
 - **Онлайн-режим как в TIA Portal:** ток в ступенях KOP зелёный, клеммы входов и выходов со светодиодами.
+- **Halle:** вторая песочница, вся Zentrale Palettierung 270077 целиком: Zulauf и Scanner, два Sorter с 9 Pusher, 6 роботов LINEx, Transferwagen 5111, 4 Entstapler, Wickler 7100/7200, Drehtische, Logopak, Lift 5302, зона G1 со Stapler. Есть рабочий пример программы на SCL.
+- **TIA Portal:** цех Halle в симуляции TIA Portal: Portalansicht, Projektansicht с деревом проекта, Übersetzen, Simulation (PLCSIM), Laden in Gerät, Online verbinden, Beobachten, Beobachtungstabelle, Gerätekonfiguration и HMI-Bild.
 - **Прогресс на устройстве**, ранги, серия дней, ежедневная миссия на 10-15 минут, песочница со всеми машинами.
 
 ## Разработка

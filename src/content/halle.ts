@@ -194,7 +194,7 @@ band('5231', 'Etikettierplatz 5231', [[450, EX_Y], [250, EX_Y]], { speed: 220, w
 const dreh = Q('Y_5241_Drehen', 'Drehtisch 5241: 90° drehen, Palette geht zum Lift 5251 (sonst NOT OK 5261)')
 extra.push({ address: dreh.address, tag: dreh.tag, label: dreh.label!, kind: 'aktor' })
 band('5241', 'Drehtisch 5241', [[250, EX_Y], [160, EX_Y]], { speed: 220, width: PW, kind: 'rollen', next: { sel: dreh.address, off: '5261', on: '5251' } })
-band('5261', 'NOT OK 5261', [[160, EX_Y], [70, EX_Y]], { noMotor: true, speed: 200, width: PW, kind: 'rollen', end: 'take', takeMs: 4000, robot: 'Handplatz' })
+band('5261', 'NOT OK 5261', [[160, EX_Y], [70, EX_Y]], { noMotor: true, speed: 200, width: PW, kind: 'rollen', end: 'take', takeMs: 4000 })
 band('5251', 'Rollenbahn 5251', [[200, EX_Y - 40], [200, 600]], { motorTag: 'M_5251', speed: 220, width: PW, kind: 'rollen', next: '5252' })
 band('5252', 'Rollenbahn 5252', [[200, 600], [200, 470]], { motorTag: 'M_5251', speed: 220, width: PW, kind: 'rollen', next: '5301' })
 band('5301', 'Rollenbahn 5301', [[200, 470], [200, 340]], { motorTag: 'M_5251', speed: 220, width: PW, kind: 'rollen', next: '5302' })

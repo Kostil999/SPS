@@ -79,6 +79,16 @@ export function Home() {
           <div className="card-title">Песочница</div>
           <p>Любая машина, своя программа на KOP, FUP или SCL.</p>
         </button>
+        <button className="card sandbox-card halle-card" onClick={() => go({ name: 'halle' })}>
+          <div className="card-kicker">Вся линия 270077</div>
+          <div className="card-title">Halle</div>
+          <p>Zentrale Palettierung целиком: Sorter, 6 роботов, Transferwagen, Entstapler, Wickler, Lift. Программируешь весь цех.</p>
+        </button>
+        <button className="card sandbox-card tia-card" onClick={() => go({ name: 'tia' })}>
+          <div className="card-kicker">Как на работе</div>
+          <div className="card-title">TIA Portal</div>
+          <p>Цех Halle в симуляции TIA Portal: дерево проекта, Übersetzen, Laden in Gerät, PLCSIM, Online и Beobachten.</p>
+        </button>
       </section>
 
       <h2 className="section-title">Миры</h2>
