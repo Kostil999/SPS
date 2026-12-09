@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="96" fill="#101418"/>
+  <path d="M0 412h512v100H0z" fill="#f2c200"/>
+  <path d="M40 412l-40 40v-40zM120 412l-100 100h60l100-100zM240 412l-100 100h60l100-100zM360 412l-100 100h60l100-100zM480 412l-100 100h60l72-72v-28z" fill="#101418"/>
+  <g stroke="#2bd46a" stroke-width="22" stroke-linecap="round" fill="none">
+    <path d="M70 110v220"/>
+    <path d="M70 220h80M190 150v140M240 150v140M240 220h80"/>
+    <path d="M370 165c-30 30-30 80 0 110M410 165c30 30 30 80 0 110"/>
+    <path d="M450 220h-10"/>
+  </g>
+  <text x="70" y="390" font-family="Arial, sans-serif" font-weight="700" font-size="64" fill="#e8edf2">SPS</text>
+</svg>
