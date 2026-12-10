@@ -4,6 +4,7 @@ import { startProject } from '../game/projects'
 import { Ausgang, Transferwagen, Zelle } from '../sim/halle'
 import { Simulation } from '../sim/simulation'
 import { HALLE_BEISPIEL_SCL, HALLE_MERKER } from './halleProgramm'
+import { halleKop } from './halleKop'
 import { makeMachine } from './machines'
 
 describe('Halle', () => {
@@ -36,6 +37,30 @@ describe('Halle', () => {
     const tc = line.devices.find(d => d instanceof Transferwagen) as Transferwagen
     const placed = line.devices.filter(d => d instanceof Zelle).map(d => (d as Zelle).placed)
     console.log({ t: line.timeMs / 1000, faults: line.faults, good: out.good, bad: out.bad, nio: out.nio, trips: tc.trips, placed, mode: plc.mode, diag: plc.diag[0]?.message })
+    expect(line.faults).toEqual([])
+    expect(plc.mode).toBe('RUN')
+    expect(out.good).toBeGreaterThan(5)
+    expect(Math.min(...placed)).toBeGreaterThan(10)
+  })
+
+  it('the KOP example does the same job', () => {
+    const line = makeMachine('halle')
+    const project = withInstances(startProject(line, { lang: 'KOP', tags: HALLE_MERKER, start: halleKop() }))
+    const plc = new Plc(project)
+    expect(plc.errors.map(e => e.message)).toEqual([])
+    plc.cycleMs = 20
+    plc.start()
+    const sim = new Simulation(plc, line)
+    line.panel.press('S1_Start', true)
+    for (let i = 0; i < 5; i++) sim.cycle()
+    line.panel.press('S1_Start', false)
+    for (let i = 0; i < (6 * 60000) / 20; i++) {
+      sim.cycle()
+      if (line.faults.length) break
+    }
+    const out = line.devices.find(d => d instanceof Ausgang) as Ausgang
+    const placed = line.devices.filter(d => d instanceof Zelle).map(d => (d as Zelle).placed)
+    console.log('KOP', { t: line.timeMs / 1000, faults: line.faults, good: out.good, placed, diag: plc.diag[0]?.message })
     expect(line.faults).toEqual([])
     expect(plc.mode).toBe('RUN')
     expect(out.good).toBeGreaterThan(5)

@@ -212,7 +212,7 @@ export function TiaScreen() {
                   <option value="SCL">SCL</option>
                 </select>
               </label>
-              {lang === 'SCL' && <button onClick={() => { if (confirm('Programm durch das Beispielprogramm ersetzen?')) save(halleStart('SCL', true)) }}>Beispiel laden</button>}
+              <button onClick={() => { if (confirm('Programm durch das Beispielprogramm ersetzen?')) save(halleStart(lang, true)) }}>Beispiel laden</button>
               {online && monitor && !same && <span className="tia-warn">Online und offline unterschiedlich: Laden in Gerät</span>}
             </div>
             <div className="dk">{lang === 'SCL'
