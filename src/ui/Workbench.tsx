@@ -27,11 +27,14 @@ interface Props {
   fixedTags: Set<string>
   /** result banner of the last check, shown under the CPU bar */
   result?: CheckResult | null
+  /** a big machine (the whole hall): the scene can be zoomed and scrolled */
+  wide?: boolean
 }
 
 const CYCLES = [10, 20, 50]
 
-export function Workbench({ machine, project, onProject, palette, check, checkLabel, onCheck, top, fixedTags, result }: Props) {
+export function Workbench({ machine, project, onProject, palette, check, checkLabel, onCheck, top, fixedTags, result, wide: wideProp }: Props) {
+  const wide = wideProp ?? machine === 'halle'
   const settings = useProgress().settings
   const line = useMemo(() => makeMachine(machine), [machine])
   const runPlc = useMemo(() => new Plc({ tags: [], dbs: [], instances: [], blocks: [] }), [])
@@ -95,7 +98,7 @@ export function Workbench({ machine, project, onProject, palette, check, checkLa
   const values = online ? (name: string) => { try { return String(runPlc.read(name)) } catch { return '' } } : undefined
 
   return (
-    <div className="bench">
+    <div className={`bench${wide ? ' wide' : ''}`}>
       <div className="bench-top">{top}</div>
       <div className="bench-left">
         <div className="tabs bench-tabs">

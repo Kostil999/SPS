@@ -19,7 +19,7 @@ Vite + React 19 + TypeScript, vite-plugin-pwa, vitest. Шрифты Golos Text (
   - `plc.ts` - CPU: `load` (проверка с ошибками на русском, привязанными к элементу), `start`/`stop`, `scan` (вход -> OB1 -> выход), OB100 в первом цикле, `flow` для онлайн-подсветки, диагностический буфер, контроль времени цикла и глубины вызовов.
   - Время симулированное: каждый цикл двигает часы на `cycleMs` (10-50 мс), поэтому пауза и шаг по циклу точные.
 - `src/sim/` - машины (Anlage). Чистый TS. `Plant` пишет датчики и кнопки на входные клеммы перед циклом и двигается по выходам после цикла. `Simulation` склеивает CPU и машину, пауза, шаг, замедление. Каждая машина это `Line` (`line.ts`): Band по точкам пути, Lichtschranke, кнопки, лампы, источники коробок, устройства из `devices.ts` (Etikettierer, Kamera, Palettenplatz, Roboter, PalettenAuftrag). Ошибки машины (Störung) в `faults`.
-- `src/content/` - чистые данные: машины (`machines.ts`, цех в `zentrale.ts`), миры `world1.ts`..`world10.ts`. У каждого шага урока и испытания есть `check` (сценарий Inbetriebnahme) и `solution`. `content.test.ts` проверяет, что решение проходит, а программа до шага нет.
+- `src/content/` - чистые данные: машины (`machines.ts`, упрощённый цех в `zentrale.ts`, вся линия в `halle.ts`), миры `world1.ts`..`world11.ts`. У каждого шага урока и испытания есть `check` (сценарий Inbetriebnahme) и `solution`. `content.test.ts` проверяет, что решение проходит, а программа до шага нет.
 - `src/game/` - правила игры: проверка (`check.ts`), прогресс и ранги (`progress.ts`), миры (`worlds.ts`).
 - `src/ui/` - только веб-интерфейс: KOP с онлайн-подсветкой (`Kop.tsx`), сцены машин (`scenes/`), панель кнопок, клеммы I/Q. При переезде на Expo переписывается только эта папка.
 
@@ -31,7 +31,10 @@ Vite + React 19 + TypeScript, vite-plugin-pwa, vitest. Шрифты Golos Text (
 2. Миры 1-2 с анимацией ленты. Готово.
 3. Редактор KOP с перетаскиванием. Готово (плюс FUP и SCL).
 4. Миры 3-9. Готово.
-5. Мир 10: симулятор цеха Zentrale Palettierung по схеме `docs/zentrale-palettierung-hmi.jpeg` (на фото снизу вверх: левая часть, середина, правая часть). Готово в упрощённом виде: машины `z-rechts`, `z-mitte`, `z-links`, `z-gesamt`, вид HMI (`LineDef.hmi`).
+5. Мир 11 (раньше был 10, файл `world11.ts`, id уроков остались `w10-...`, открывается после мира 9): симулятор цеха Zentrale Palettierung по схеме `docs/zentrale-palettierung-hmi.jpeg` (на фото снизу вверх: левая часть, середина, правая часть). Готово в упрощённом виде: машины `z-rechts`, `z-mitte`, `z-links`, `z-gesamt`, вид HMI (`LineDef.hmi`).
+6. Halle: вторая песочница, вся линия 270077 одной машиной (`content/halle.ts`, устройства в `sim/halle.ts`: Tracking, Zelle, Transferwagen, Entstapler, Wickler, Ausgang). Номера по Safety Layout 270077_SafetyLayout_A2.1 и руководствам CSi 270077-2000 и 270077-4100. Рабочий пример на SCL в `content/halleProgramm.ts`, `halle.test.ts` гоняет его 6 минут без Störung. Экран `ui/HalleScreen.tsx` (маршрут `#/halle`).
+7. TIA Portal: `ui/TiaScreen.tsx` (маршрут `#/tia`), Portalansicht и Projektansicht для проекта Halle: дерево проекта, Übersetzen, Simulation (PLCSIM), Laden in Gerät, Online, Beobachten, Beobachtungstabelle, Gerätekonfiguration, HMI-Bild. Программа общая с песочницей Halle (ключи `halle:KOP`, `halle:SCL`). Сами PDF-руководства в репозиторий не кладём.
+8. Мир 10 "Halle: реальный цех" (`world10.ts`, уроки `r10-...`): весь цех с нуля на машине `halle`, открыт с самого начала (`WorldMeta.open`). От первой лампы и Selbsthaltung до Pusher, Entstapler, Schrittkette Transferwagen, Wickler, Logopak, Lift и всей линии в SCL.
 
 ## Правила уроков
 

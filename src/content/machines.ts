@@ -1,6 +1,7 @@
 // All machines of the game as Line layouts. Addresses and tag names are fixed per machine,
 // like the wiring plan (Stromlaufplan) on the shop floor.
 import { Etikettierer, Kamera, Palettenplatz, Roboter } from '../sim/devices'
+import { HALLE } from './halle'
 import { ZENTRALE } from './zentrale'
 import { Line, type ButtonDef, type LampDef, type LineDef } from '../sim/line'
 
@@ -156,7 +157,8 @@ export const MACHINE_DEFS: Record<string, LineDef> = {
     })]
   },
 
-  ...ZENTRALE
+  ...ZENTRALE,
+  halle: HALLE
 }
 
 export function makeMachine(id: string): Line {
