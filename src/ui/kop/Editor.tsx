@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   type Block, type CompileError, type Elem, type Network, type Out, type PaletteKind, type Plc, type Project,
-  addBranch, emptyNetwork, findElem, findOut, insertAt, isOutKind, makeElem, parseSlot, remove, replace, updateBlock
+  addBranch, emptyNetwork, findElem, findOut, insertAt, isOutKind, makeElem, parseSlot, remove, replace, slotKey, updateBlock
 } from '../../engine'
 import { FupNetwork } from './Fup'
 import { type EditCtx, NetworkView } from './Kop'
@@ -159,6 +159,9 @@ export function Editor({ project, onChange, plc, online, errors, palette = ALL_K
             setNet(selNet.id, () => r.net)
             setSelected(null)
             setArmed('NO')
+            // show the new empty branch: on a phone it can sit below the visible part of the panel
+            const key = slotKey({ t: 'ser', ser: r.newSer, index: 0 })
+            setTimeout(() => document.querySelector(`[data-slot="${key}"]`)?.scrollIntoView({ block: 'center', behavior: 'smooth' }), 60)
           } : undefined}
           onClose={() => setSelected(null)}
         />

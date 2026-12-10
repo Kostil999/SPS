@@ -91,6 +91,8 @@ export const emptyNetwork = (): Network => ({ id: nid('n'), logic: { k: 'SER', i
 
 function mapElem(e: Elem, f: (e: Elem) => Elem): Elem {
   const m = f(e)
+  // a replaced element is final: the replacement may contain the old element (a new branch group), so do not map it again
+  if (m !== e) return m
   if (m.k === 'SER') return { ...m, items: m.items.map(x => mapElem(x, f)) }
   if (m.k === 'PAR') return { ...m, branches: m.branches.map(x => mapElem(x, f)) }
   return m

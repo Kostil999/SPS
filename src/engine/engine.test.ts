@@ -205,3 +205,19 @@ describe('data and blocks', () => {
     expect(plc.diag[0].message).toMatch(/вложенность/)
   })
 })
+
+describe('editor: Ветвь ИЛИ', () => {
+  it('wraps a contact into a branch group with an empty lower branch', async () => {
+    const { addBranch, insertAt } = await import('./edit')
+    const n = rung(SER(NO('Start'), NO('Stop')), [COIL('Motor')])
+    const id = (n.logic as Extract<typeof n.logic, { k: 'SER' }>).items[0].id
+    const r = addBranch(n, id)
+    const top = r.net.logic as Extract<typeof n.logic, { k: 'SER' }>
+    expect(top.items[0].k).toBe('PAR')
+    const par = top.items[0] as Extract<typeof n.logic, { k: 'PAR' }>
+    expect(par.branches).toHaveLength(2)
+    const filled = insertAt(r.net, { t: 'ser', ser: r.newSer, index: 0 }, NO('Sensor'))
+    const p2 = (filled.logic as Extract<typeof n.logic, { k: 'SER' }>).items[0] as Extract<typeof n.logic, { k: 'PAR' }>
+    expect(p2.branches[1]).toMatchObject({ k: 'SER', items: [{ k: 'NO', op: 'Sensor' }] })
+  })
+})
