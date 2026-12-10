@@ -4,7 +4,8 @@ import { makeMachine } from '../content/machines'
 import type { CheckResult } from '../game/check'
 import { findLesson } from '../game/lookup'
 import { XP, bumpStreak } from '../game/progress'
-import { startProject } from '../game/projects'
+import { lessonSolutionAt, startProject, withSolution } from '../game/projects'
+import { Hints } from './Hints'
 import { KopView } from './kop/Kop'
 import { go } from './nav'
 import { Rich } from './Rich'
@@ -17,7 +18,6 @@ export function LessonScreen({ id }: { id: string }) {
   const [result, setResult] = useState<CheckResult | null>(null)
   const [passed, setPassed] = useState<Record<number, boolean>>({})
   const [answer, setAnswer] = useState<number | null>(null)
-  const [hint, setHint] = useState(false)
   const machineTags = useMemo(() => (found ? new Set(startProject(makeMachine(found.lesson.machine), found.lesson).tags.map(t => t.name)) : new Set<string>()), [found])
   if (!found) return <div className="empty-screen">Урок не найден. <a href="#/">На главную</a></div>
   const { lesson, meta, world, index } = found
@@ -31,7 +31,7 @@ export function LessonScreen({ id }: { id: string }) {
   const setProject = (p: Project) => setProgress(x => ({ ...x, code: { ...x.code, [id]: p } }))
   const goStep = (i: number) => {
     setProgress(x => ({ ...x, step: { ...x.step, [id]: i } }))
-    setResult(null); setAnswer(null); setHint(false)
+    setResult(null); setAnswer(null)
     scrollTo({ top: 0, behavior: 'smooth' })
   }
   const finish = () => {
@@ -86,7 +86,8 @@ export function LessonScreen({ id }: { id: string }) {
         <div className="task">
           <div className="task-label">Задание</div>
           <p>{step.task}</p>
-          {step.hint && (hint ? <p className="hint-text">Подсказка: {step.hint}</p> : <button className="link" onClick={() => setHint(true)}>Подсказка</button>)}
+          <Hints key={`${id}:${stepIdx}`} src={step} project={project}
+            onApply={() => setProject(withSolution(project, lessonSolutionAt(lesson, stepIdx)))} />
         </div>
       )}
       <div className="lesson-nav">

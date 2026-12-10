@@ -775,3 +775,7 @@ body.no-scroll { overflow: hidden; }
 .sheet .bench-tabs { padding: 0; margin: 0; }
 .sheet .sheet-head, .sheet .bench-tabs { touch-action: none; }
 .sheet .sheet-grip { height: 30px; }
+.hints { display: grid; gap: 6px; justify-items: start; margin-top: 4px; }
+.hints .hint-text { margin: 0; }
+.hint-body { white-space: pre-line; }
+.answer { display: grid; gap: 8px; width: 100%; margin-top: 4px; }

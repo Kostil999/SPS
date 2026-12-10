@@ -26,7 +26,7 @@ export interface Step {
   image?: { src: string; alt: string }
   task?: string
   check?: Check
-  hint?: string
+  hint?: string | string[]
   /** For the tests only: networks this step adds (or the whole program with replaces) */
   solution?: Network[]
   /** SCL source for SCL lessons */
@@ -59,7 +59,7 @@ export interface Challenge {
   check: Check
   /** Elements in a clean solution: 3 stars at par or less */
   par: number
-  hint?: string
+  hint?: string | string[]
   solution?: Network[]
   solutionScl?: string
   /** debugging challenge: the start program has a bug */

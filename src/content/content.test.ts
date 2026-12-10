@@ -46,3 +46,28 @@ for (const meta of WORLDS) {
     }
   })
 }
+
+describe('hints and the answer button', () => {
+  it('every task has at least two hints', async () => {
+    const { hintLadder } = await import('../game/hints')
+    for (const meta of WORLDS) {
+      const world = CONTENT[meta.id]
+      if (!world) continue
+      for (const l of world.lessons) for (const [i, s] of l.steps.entries()) if (s.check) expect(hintLadder(s).length, `${l.id} step ${i + 1}`).toBeGreaterThanOrEqual(2)
+      for (const c of world.challenges) expect(hintLadder(c).length, c.id).toBeGreaterThanOrEqual(2)
+    }
+  })
+  it('the answer put into the program passes the step', async () => {
+    const { lessonSolutionAt, withSolution } = await import('../game/projects')
+    for (const meta of WORLDS) {
+      const world = CONTENT[meta.id]
+      if (!world) continue
+      for (const l of world.lessons) {
+        const last = l.steps.map((s, i) => (s.check ? i : -1)).filter(i => i >= 0).pop()
+        if (last === undefined) continue
+        const p = withSolution(startProject(makeMachine(l.machine), l), lessonSolutionAt(l, last))
+        expect(runCheck(p, l.steps[last].check!, makeMachine).ok, l.id).toBe(true)
+      }
+    }
+  })
+})

@@ -4,7 +4,8 @@ import { makeMachine } from '../content/machines'
 import type { CheckResult } from '../game/check'
 import { findChallenge } from '../game/lookup'
 import { XP, bumpStreak, dailyIds, starsFor, today } from '../game/progress'
-import { startProject } from '../game/projects'
+import { startProject, withSolution } from '../game/projects'
+import { Hints } from './Hints'
 import { CONTENT } from '../content'
 import { go } from './nav'
 import { Rich } from './Rich'
@@ -23,7 +24,7 @@ export function ChallengeScreen({ id, daily }: { id: string; daily?: boolean }) 
   const progress = useProgress()
   const [result, setResult] = useState<CheckResult | null>(null)
   const [won, setWon] = useState<number | null>(null)
-  const [hint, setHint] = useState(false)
+  const [usedAnswer, setUsedAnswer] = useState(false)
   const fixed = useMemo(() => (found ? new Set(startProject(makeMachine(found.ch.machine), found.ch).tags.map(t => t.name)) : new Set<string>()), [found])
   if (!found) return <div className="empty-screen">Задача не найдена. <a href="#/">На главную</a></div>
   const { ch, meta, world, index } = found
@@ -35,7 +36,7 @@ export function ChallengeScreen({ id, daily }: { id: string; daily?: boolean }) 
   const onCheck = (r: CheckResult) => {
     setResult(r)
     if (!r.ok) return
-    const stars = starsFor(solutionSize(project), ch.par)
+    const stars = usedAnswer ? 1 : starsFor(solutionSize(project), ch.par)
     setWon(stars)
     setProgress(x => {
       const old = x.stars[id] ?? 0
@@ -63,14 +64,15 @@ export function ChallengeScreen({ id, daily }: { id: string; daily?: boolean }) 
       </div>
       <Rich text={ch.text} />
       <p className="dim">Норма: {ch.par} {ch.lang === 'SCL' ? 'строк с ;' : 'элементов'}. Сейчас: {solutionSize(project)}.</p>
-      {ch.hint && (hint ? <p className="hint-text">Подсказка: {ch.hint}</p> : <button className="link" onClick={() => setHint(true)}>Подсказка</button>)}
+      <Hints key={id} src={ch} project={project}
+        onApply={() => { setProject(withSolution(project, { networks: ch.solution, source: ch.solutionScl })); setUsedAnswer(true); setResult(null) }} />
       <div className="lesson-nav">
         <button className="ghost" onClick={() => { if (confirmReset()) { setProject(fresh()); setResult(null) } }}>Начать заново</button>
       </div>
       {won !== null && (
         <div className="win">
           <div className="win-stars">{[1, 2, 3].map(i => <span key={i} className={i <= won ? 'on' : ''}>★</span>)}</div>
-          <p>{won === 3 ? 'Чисто, по норме.' : `Работает. Норма ${ch.par}, у тебя ${solutionSize(project)}: можно короче.`}</p>
+          <p>{usedAnswer ? 'Работает. С готовым ответом даётся одна звезда, попробуй потом сам.' : won === 3 ? 'Чисто, по норме.' : `Работает. Норма ${ch.par}, у тебя ${solutionSize(project)}: можно короче.`}</p>
           <div className="lesson-nav">
             {daily ? <button className="primary" onClick={() => go({ name: 'home' })}>К миссии</button>
               : nextCh ? <button className="primary" onClick={() => go({ name: 'challenge', id: nextCh.id })}>Следующее</button>
