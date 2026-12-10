@@ -22,6 +22,8 @@
 
 * { box-sizing: border-box; }
 html, body { margin: 0; }
+/* iPhone must not enlarge text on its own: the code overlay and line numbers have to stay aligned */
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 /* iPhone: as an installed app the page runs under the status bar and the home indicator */
 #root { padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
 body {
@@ -422,12 +424,12 @@ code { font-family: var(--mono); }
 .scl { background: #10151a; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
 .scl.online { box-shadow: 0 0 0 2px #12a64a inset; }
 .scl-head { display: flex; justify-content: space-between; padding: 8px 12px; background: #1d252d; font-weight: 700; font-size: 14px; }
-.scl-body { display: flex; font: 14px/22px var(--mono); max-height: 60vh; overflow: auto; touch-action: pan-x pan-y; }
+.scl-body { --fs: 14px; --lh: 22px; display: flex; font: var(--fs)/var(--lh) var(--mono); max-height: 70vh; overflow: auto; touch-action: pan-x pan-y; }
 .scl-gutter { flex: none; padding: 8px 6px; text-align: right; color: #56636f; background: #0c1014; user-select: none; }
 .scl-gutter .err { color: #fff; background: var(--bad); }
 .scl-gutter .hit { color: var(--online); }
 .scl-code { position: relative; flex: 1; min-width: 0; }
-.scl-code pre, .scl-code textarea { margin: 0; padding: 8px 10px; font: 14px/22px var(--mono); white-space: pre; tab-size: 2; }
+.scl-code pre, .scl-code textarea { margin: 0; padding: 8px 10px; font: var(--fs)/var(--lh) var(--mono); -webkit-text-size-adjust: none; white-space: pre; tab-size: 2; }
 .scl-code pre { position: absolute; inset: 0 auto auto 0; pointer-events: none; color: #d7dee5; min-width: 100%; }
 .scl-code pre div.err { background: #4a1512; }
 .scl-code pre div.hit { background: #12301e; }
@@ -748,3 +750,8 @@ body.no-scroll { overflow: hidden; }
   .bench { grid-template-columns: minmax(560px, 0.75fr) minmax(0, 1.6fr); padding: 12px 32px 0; gap: 20px; }
   .bench-right { --scene-max: calc(100dvh - 270px); }
 }
+
+.scl-size { display: flex; gap: 4px; align-items: center; }
+.scl-size button { min-width: 34px; height: 28px; border-radius: 6px; border: 1px solid #3b4652; background: #2a323b; font: 700 12px var(--mono); padding: 0 6px; }
+.scl-size button:disabled { opacity: .35; }
+@media (max-width: 600px) { .scl-gutter { padding: 8px 4px; } .scl-code pre, .scl-code textarea { padding: 8px 6px; } }
