@@ -773,3 +773,5 @@ body.no-scroll { overflow: hidden; }
 .sheet-res.ok { color: var(--online); }
 .sheet-res.bad { color: var(--bad); }
 .sheet .bench-tabs { padding: 0; margin: 0; }
+.sheet .sheet-head, .sheet .bench-tabs { touch-action: none; }
+.sheet .sheet-grip { height: 30px; }

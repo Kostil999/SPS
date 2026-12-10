@@ -112,20 +112,35 @@ export function Workbench({ machine, project, onProject, palette, check, checkLa
   // phone: the work area is a sheet pinned to the bottom, its height is dragged by the handle
   const phone = usePhone()
   const [sheetH, setSheetH] = useState(() => Number(localStorage.getItem(SHEET_KEY)) || Math.round(window.innerHeight * 0.55))
-  const drag = useRef<{ y: number; h: number } | null>(null)
+  const drag = useRef<{ y: number; h: number; id: number; moved: boolean } | null>(null)
   const clampH = (h: number) => Math.max(240, Math.min(window.innerHeight - 90, h))
+  // the whole top strip of the sheet (handle, buttons, tabs) drags it; a tap still presses the button
   const sheetDown = (e: RPointerEvent<HTMLDivElement>) => {
-    drag.current = { y: e.clientY, h: sheetH }
-    try { e.currentTarget.setPointerCapture(e.pointerId) } catch { /* ignore */ }
+    drag.current = { y: e.clientY, h: sheetH, id: e.pointerId, moved: false }
   }
   const sheetMove = (e: RPointerEvent<HTMLDivElement>) => {
-    if (drag.current) setSheetH(clampH(drag.current.h + drag.current.y - e.clientY))
+    const d = drag.current
+    if (!d || d.id !== e.pointerId) return
+    if (!d.moved) {
+      if (Math.abs(e.clientY - d.y) < 8) return
+      d.moved = true
+      try { e.currentTarget.setPointerCapture(e.pointerId) } catch { /* ignore */ }
+    }
+    setSheetH(clampH(d.h + d.y - e.clientY))
   }
   const sheetUp = () => {
-    if (!drag.current) return
+    const d = drag.current
+    if (!d) return
+    if (d.moved) {
+      localStorage.setItem(SHEET_KEY, String(sheetH))
+      // swallow the click that follows a drag so no button fires
+      const stopClick = (ev: MouseEvent) => { ev.stopPropagation(); ev.preventDefault() }
+      window.addEventListener('click', stopClick, { capture: true, once: true })
+      setTimeout(() => window.removeEventListener('click', stopClick, { capture: true }), 50)
+    }
     drag.current = null
-    localStorage.setItem(SHEET_KEY, String(sheetH))
   }
+  const dragProps = phone ? { onPointerDown: sheetDown, onPointerMove: sheetMove, onPointerUp: sheetUp, onPointerCancel: sheetUp } : {}
 
   const values = online ? (name: string) => { try { return String(runPlc.read(name)) } catch { return '' } } : undefined
 
@@ -134,8 +149,8 @@ export function Workbench({ machine, project, onProject, palette, check, checkLa
       <div className="bench-top">{top}</div>
       <div className={`bench-left${phone ? ' sheet' : ''}`} style={phone ? { height: sheetH } : undefined}>
         {phone && (
-          <div className="sheet-head">
-            <div className="sheet-grip" onPointerDown={sheetDown} onPointerMove={sheetMove} onPointerUp={sheetUp} onPointerCancel={sheetUp}
+          <div className="sheet-head" {...dragProps}>
+            <div className="sheet-grip"
               onDoubleClick={() => setSheetH(h => clampH(h > window.innerHeight * 0.6 ? window.innerHeight * 0.4 : window.innerHeight * 0.8))}
               aria-label="Высота панели: тяни вверх или вниз"><span /></div>
             <div className="sheet-bar">
@@ -147,7 +162,7 @@ export function Workbench({ machine, project, onProject, palette, check, checkLa
             </div>
           </div>
         )}
-        <div className="tabs bench-tabs">
+        <div className="tabs bench-tabs" {...dragProps}>
           <button className={tab === 'prog' ? 'on' : ''} onClick={() => setTab('prog')}>Программа</button>
           <button className={tab === 'tags' ? 'on' : ''} onClick={() => setTab('tags')}>Теги</button>
           <button className={`only-phone${tab === 'io' ? ' on' : ''}`} onClick={() => setTab('io')}>I/O</button>
