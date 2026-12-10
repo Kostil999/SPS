@@ -1,6 +1,6 @@
 // The working place: machine with its operator panel, CPU controls, program editor, tags and I/O.
 // Used by lessons, challenges and the sandbox.
-import { type ReactNode, useEffect, useMemo, useState } from 'react'
+import { type PointerEvent as RPointerEvent, type ReactNode, useEffect, useMemo, useRef, useState } from 'react'
 import { type PaletteKind, Plc, type Project, withInstances } from '../engine'
 import { makeMachine } from '../content/machines'
 import { type Check, type CheckResult, runCheck } from '../game/check'
@@ -32,6 +32,20 @@ interface Props {
 }
 
 const CYCLES = [10, 20, 50]
+const SHEET_KEY = 'sps-sheet-h'
+
+/** phone layout: below the desktop breakpoint */
+function usePhone() {
+  const q = '(max-width: 999px)'
+  const [m, setM] = useState(() => window.matchMedia(q).matches)
+  useEffect(() => {
+    const mq = window.matchMedia(q)
+    const on = () => setM(mq.matches)
+    mq.addEventListener('change', on)
+    return () => mq.removeEventListener('change', on)
+  }, [])
+  return m
+}
 
 export function Workbench({ machine, project, onProject, palette, check, checkLabel, onCheck, top, fixedTags, result, wide: wideProp }: Props) {
   const wide = wideProp ?? machine === 'halle'
@@ -95,12 +109,44 @@ export function Workbench({ machine, project, onProject, palette, check, checkLa
   }, [fullView])
   const hint = stuckHint(line, runPlc)
 
+  // phone: the work area is a sheet pinned to the bottom, its height is dragged by the handle
+  const phone = usePhone()
+  const [sheetH, setSheetH] = useState(() => Number(localStorage.getItem(SHEET_KEY)) || Math.round(window.innerHeight * 0.55))
+  const drag = useRef<{ y: number; h: number } | null>(null)
+  const clampH = (h: number) => Math.max(240, Math.min(window.innerHeight - 90, h))
+  const sheetDown = (e: RPointerEvent<HTMLDivElement>) => {
+    drag.current = { y: e.clientY, h: sheetH }
+    try { e.currentTarget.setPointerCapture(e.pointerId) } catch { /* ignore */ }
+  }
+  const sheetMove = (e: RPointerEvent<HTMLDivElement>) => {
+    if (drag.current) setSheetH(clampH(drag.current.h + drag.current.y - e.clientY))
+  }
+  const sheetUp = () => {
+    if (!drag.current) return
+    drag.current = null
+    localStorage.setItem(SHEET_KEY, String(sheetH))
+  }
+
   const values = online ? (name: string) => { try { return String(runPlc.read(name)) } catch { return '' } } : undefined
 
   return (
-    <div className={`bench${wide ? ' wide' : ''}`}>
+    <div className={`bench${wide ? ' wide' : ''}${phone ? ' sheet-mode' : ''}`} style={phone ? { paddingBottom: sheetH + 12 } : undefined}>
       <div className="bench-top">{top}</div>
-      <div className="bench-left">
+      <div className={`bench-left${phone ? ' sheet' : ''}`} style={phone ? { height: sheetH } : undefined}>
+        {phone && (
+          <div className="sheet-head">
+            <div className="sheet-grip" onPointerDown={sheetDown} onPointerMove={sheetMove} onPointerUp={sheetUp} onPointerCancel={sheetUp}
+              onDoubleClick={() => setSheetH(h => clampH(h > window.innerHeight * 0.6 ? window.innerHeight * 0.4 : window.innerHeight * 0.8))}
+              aria-label="Высота панели: тяни вверх или вниз"><span /></div>
+            <div className="sheet-bar">
+              {runPlc.mode === 'RUN'
+                ? <button className="cpu-btn stop" onClick={stop}>■ Стоп</button>
+                : <button className="cpu-btn run" onClick={start}>▶ Пуск</button>}
+              {check && onCheck && <button className="sheet-check" disabled={checking} onClick={doCheck}>{checking ? 'Проверяю…' : (checkLabel ?? 'Проверить')}</button>}
+              {result && <span className={`sheet-res ${result.ok ? 'ok' : 'bad'}`}>{result.ok ? '✓ Работает' : '✗ Пока нет'}</span>}
+            </div>
+          </div>
+        )}
         <div className="tabs bench-tabs">
           <button className={tab === 'prog' ? 'on' : ''} onClick={() => setTab('prog')}>Программа</button>
           <button className={tab === 'tags' ? 'on' : ''} onClick={() => setTab('tags')}>Теги</button>

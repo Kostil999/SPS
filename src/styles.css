@@ -755,3 +755,21 @@ body.no-scroll { overflow: hidden; }
 .scl-size button { min-width: 34px; height: 28px; border-radius: 6px; border: 1px solid #3b4652; background: #2a323b; font: 700 12px var(--mono); padding: 0 6px; }
 .scl-size button:disabled { opacity: .35; }
 @media (max-width: 600px) { .scl-gutter { padding: 8px 4px; } .scl-code pre, .scl-code textarea { padding: 8px 6px; } }
+
+/* ---------- phone: work area pinned to the bottom, everything above scrolls ---------- */
+.bench-left.sheet {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; gap: 6px;
+  background: var(--hall); border-top: 1px solid var(--line); border-radius: 16px 16px 0 0;
+  box-shadow: 0 -10px 30px #000a; overflow-y: auto; overscroll-behavior: contain;
+  padding: 0 8px env(safe-area-inset-bottom);
+}
+.sheet-head { position: sticky; top: 0; z-index: 6; background: var(--hall); margin: 0 -8px; padding: 0 8px 6px; }
+.sheet-grip { display: grid; place-items: center; height: 26px; touch-action: none; cursor: ns-resize; }
+.sheet-grip span { width: 54px; height: 5px; border-radius: 3px; background: #5d6a77; }
+.sheet-bar { display: flex; gap: 6px; align-items: center; }
+.sheet-bar button { min-height: 38px; border-radius: 8px; border: 1px solid var(--line); background: var(--hall-3); padding: 6px 12px; }
+.sheet-check { flex: 1; background: var(--yellow) !important; color: #1d1600; font-weight: 800; border: 0 !important; }
+.sheet-res { font-weight: 800; font-size: 14px; white-space: nowrap; }
+.sheet-res.ok { color: var(--online); }
+.sheet-res.bad { color: var(--bad); }
+.sheet .bench-tabs { padding: 0; margin: 0; }
