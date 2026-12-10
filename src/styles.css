@@ -743,8 +743,8 @@ body.no-scroll { overflow: hidden; }
 .theme-real { --accent: #ffb347; }
 
 /* work screens use the whole width of a big monitor */
-.screen:has(.bench) { max-width: none; }
+.screen:has(.bench) { max-width: 2100px; }
 @media (min-width: 1800px) {
-  .bench { grid-template-columns: minmax(560px, 0.75fr) minmax(0, 1.6fr); padding: 10px 16px 0; gap: 16px; }
+  .bench { grid-template-columns: minmax(560px, 0.75fr) minmax(0, 1.6fr); padding: 12px 32px 0; gap: 20px; }
   .bench-right { --scene-max: calc(100dvh - 270px); }
 }
