@@ -73,7 +73,7 @@ function area(a: AreaSpec) {
   return { conveyors, sensors, extraOutputs }
 }
 
-const lock = (address: string, n: number): ButtonDef => ({ address, tag: `S${n}_R${n - 3}_gesperrt`, label: `Roboter ${n - 3} gesperrt (Schalter)`, kind: 'schalter', color: 'switch' })
+const lock = (address: string, n: number): ButtonDef => ({ address, tag: `S${n}_R${n - 3}_gesperrt`, label: `Roboter ${n - 3} gesperrt`, kind: 'schalter', color: 'switch' })
 
 const rechtsLanes = (slow: number): LaneSpec[] => [
   { num: '4112', robot: 'Roboter 1', x: 400, takeMs: 2200 + slow, motor: '%Q0.4', weiche: '%Q1.0', voll: '%I1.0', ende: '%I1.4', lock: lock('%I0.4', 4) },

@@ -284,8 +284,10 @@ code { font-family: var(--mono); }
 .ls .ls-led { fill: #3a4a3a; }
 .ls.blocked .ls-beam { stroke: var(--bad); }
 .ls.blocked .ls-led { fill: #ffbf33; }
-.fault-banner rect { fill: #7a120d; stroke: var(--bad); stroke-width: 2; }
-.fault-banner text { fill: #fff; font: 700 17px var(--ui); }
+.fault-banner {
+  position: absolute; left: 8px; right: 8px; bottom: 8px; padding: 6px 10px; border-radius: 6px; pointer-events: none;
+  background: #7a120dee; border: 2px solid var(--bad); color: #fff; font: 700 14px var(--ui); text-align: center;
+}
 .pulse { animation: pulse 0.9s ease-in-out infinite alternate; }
 @keyframes pulse { from { opacity: .35; } to { opacity: 1; } }
 .conv-frame { fill: none; stroke: #4d5965; stroke-linejoin: round; }
@@ -505,3 +507,52 @@ code { font-family: var(--mono); }
 .scene.hmi .sc-small, .scene.hmi .sc-label { fill: #1b2128; }
 .scene.hmi .ls:not(.blocked) .ls-beam { stroke: #1f7a3a; }
 .lesson-img img { display: block; width: 100%; max-width: 640px; border-radius: 10px; border: 1px solid var(--line); margin: 8px 0; }
+
+/* ---------- scene: zoom, fit to the screen ---------- */
+.scene-wrap { position: relative; background: #0d1114; }
+.scene { touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+.scene.zoomed { touch-action: none; cursor: grab; }
+.zoom-btns { position: absolute; top: 6px; left: 6px; display: flex; gap: 4px; }
+.zoom-btns button {
+  width: 36px; height: 36px; border-radius: 8px; border: 1px solid #ffffff33; background: #10141acc; color: #fff;
+  font: 700 20px var(--ui); line-height: 1; padding: 0;
+}
+.zoom-btns button:disabled { opacity: .35; }
+.cpu-stop-tag { position: absolute; top: 12px; left: 168px; padding: 2px 8px; border-radius: 5px; background: #e8a200; color: #2a1d00; font: 800 12px var(--mono); pointer-events: none; }
+.scene-wrap.fit .scene { max-height: var(--scene-max, none); }
+
+/* PC: the machine gets the bigger half and always fits the screen height */
+@media (min-width: 1100px) {
+  .bench { grid-template-columns: minmax(440px, 1fr) minmax(0, 1.35fr); }
+  .bench-right { --scene-max: calc(100dvh - 300px); }
+  .scene-wrap.fit .scene { margin: 0 auto; }
+  .bench-right .hw-panel { gap: 6px 10px; padding: 8px 8px 10px; }
+  .bench-right .hw-btn { min-width: 64px; gap: 4px; }
+  .bench-right .hw-cap { width: 38px; height: 38px; border-width: 4px; }
+  .bench-right .hw-btn.nothalt .hw-cap { width: 44px; height: 44px; border-width: 6px; }
+  .bench-right .hw-label { font-size: 10px; }
+}
+/* full screen machine (button ⛶): on the phone turn it sideways and pinch to zoom */
+body.no-scroll { overflow: hidden; }
+.stage.full {
+  position: fixed; inset: 0; z-index: 50; border-radius: 0; border: 0; display: flex; flex-direction: column;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  background: #0d1114; overflow: hidden;
+}
+.stage.full .scene-wrap { flex: 1; min-height: 0; display: flex; }
+.stage.full .hw-panel { max-height: 34dvh; overflow-y: auto; }
+@media (orientation: landscape) {
+  .stage.full { display: grid; grid-template-columns: minmax(0, 1fr) minmax(220px, 32vw); grid-template-rows: auto minmax(0, 1fr); }
+  .stage.full .scene-wrap { grid-column: 1; grid-row: 1 / span 3; }
+  .stage.full .full-bar { grid-column: 2; grid-row: 1; }
+  .stage.full .hw-panel { grid-column: 2; grid-row: 2; max-height: none; align-content: flex-start; border-top: 0; border-left: 3px solid #7f8a95; }
+  .stage.full > .hint { grid-column: 2; }
+}
+.stage.full .scene { width: 100%; height: 100%; max-height: none; }
+.stage.full .hw-panel { gap: 6px 10px; padding: 6px 8px 8px; }
+.stage.full .hw-btn { min-width: 60px; gap: 3px; }
+.stage.full .hw-cap { width: 36px; height: 36px; border-width: 4px; }
+.stage.full .hw-btn.nothalt .hw-cap { width: 42px; height: 42px; border-width: 6px; }
+.stage.full .hw-label { font-size: 10px; }
+.full-bar { display: flex; gap: 6px; flex-wrap: wrap; padding: 6px 8px; background: #151a20; }
+.full-bar button { background: var(--hall-3); border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; min-height: 38px; color: var(--ink); }

@@ -8,7 +8,7 @@ import { Simulation } from '../sim/simulation'
 import { ButtonPanel } from './Controls'
 import { IoPanel } from './IoPanel'
 import { Editor } from './kop/Editor'
-import { LineScene } from './scenes/LineScene'
+import { LineScene, stuckHint } from './scenes/LineScene'
 import { SclEditor } from './SclEditor'
 import { setProgress, useProgress } from './store'
 import { TagTable } from './TagTable'
@@ -41,6 +41,7 @@ export function Workbench({ machine, project, onProject, palette, check, checkLa
   const [view, setView] = useState<'KOP' | 'FUP'>('KOP')
   const [runErrors, setRunErrors] = useState<string | null>(null)
   const [checking, setChecking] = useState(false)
+  const [fullView, setFull] = useState(false)
   const redraw = useSimLoop(sim)
   const block = project.blocks[0]
   const scl = block.lang === 'SCL'
@@ -82,6 +83,15 @@ export function Workbench({ machine, project, onProject, palette, check, checkLa
     }, 30)
   }
 
+  useEffect(() => {
+    if (!fullView) return
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setFull(false) }
+    window.addEventListener('keydown', onKey)
+    document.body.classList.add('no-scroll')
+    return () => { window.removeEventListener('keydown', onKey); document.body.classList.remove('no-scroll') }
+  }, [fullView])
+  const hint = stuckHint(line, runPlc)
+
   const values = online ? (name: string) => { try { return String(runPlc.read(name)) } catch { return '' } } : undefined
 
   return (
@@ -105,11 +115,22 @@ export function Workbench({ machine, project, onProject, palette, check, checkLa
       </div>
 
       <div className="bench-right">
-        <section className="stage">
-          <LineScene line={line} plc={runPlc} />
+        <section className={`stage${fullView ? ' full' : ''}`}>
+          <LineScene line={line} plc={runPlc} fit full={fullView} onFull={() => setFull(f => !f)} />
+          {fullView && (
+            <div className="full-bar">
+              {runPlc.mode === 'RUN'
+                ? <button className="cpu-btn stop" onClick={stop}>■ Стоп</button>
+                : <button className="cpu-btn run" onClick={start}>▶ Пуск</button>}
+              <button onClick={() => { sim.running = !sim.running; redraw() }}>{paused ? '▶ Дальше' : '❚❚ Пауза'}</button>
+              <button onClick={() => { line.reset(); redraw() }}>Сброс машины</button>
+              <button onClick={() => setFull(false)}>✕ Закрыть</button>
+            </div>
+          )}
           <ButtonPanel line={line} paused={paused} onChange={redraw} />
           {paused && <p className="hint">Пауза: кнопки фиксируются, нажми ещё раз, чтобы отпустить.</p>}
         </section>
+        {hint && <p className="hint">{hint}</p>}
 
         <section className="cpu-bar">
           {runPlc.mode === 'RUN'

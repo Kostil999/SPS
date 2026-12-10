@@ -1,4 +1,5 @@
 // Top view of a machine, like the HMI screens on the line: conveyors, cartons, light barriers, devices.
+import { type PointerEvent as RPointerEvent, useEffect, useRef, useState } from 'react'
 import type { Plc } from '../../engine'
 import { Etikettierer, Kamera, PalettenAuftrag, Palettenplatz, Roboter } from '../../sim/devices'
 import { pointAt } from '../../sim/geom'
@@ -239,13 +240,138 @@ const lerp = (a: { x: number; y: number }, b: { x: number; y: number }, t: numbe
   return { x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k }
 }
 
-export function LineScene({ line, plc }: { line: Line; plc: Plc }) {
+type View = [number, number, number, number]
+const MAX_ZOOM = 6
+
+/**
+ * Zoom and pan of the scene by changing the SVG viewBox: two fingers pinch, one finger drags
+ * when zoomed in, double tap zooms in or back, Ctrl + wheel on the PC. Not zoomed, one finger
+ * scrolls the page as usual.
+ */
+function useZoom(base: View) {
+  const [view, setView] = useState<View>(base)
+  const pts = useRef(new Map<number, { x: number; y: number }>())
+  const last = useRef<{ dist: number; mx: number; my: number } | null>(null)
+  const tap = useRef(0)
+  const key = base.join(',')
+  useEffect(() => { setView(base) }, [key]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  const clamp = (v: View): View => {
+    const w = Math.max(base[2] / MAX_ZOOM, Math.min(base[2], v[2]))
+    const h = (w * base[3]) / base[2]
+    const x = Math.max(base[0], Math.min(base[0] + base[2] - w, v[0]))
+    const y = Math.max(base[1], Math.min(base[1] + base[3] - h, v[1]))
+    return [x, y, w, h]
+  }
+  /** zoom by factor k around the point (fx, fy) given as 0..1 of the element */
+  const zoomAt = (k: number, fx = 0.5, fy = 0.5) => setView(v => {
+    const w = v[2] / k
+    const h = v[3] / k
+    return clamp([v[0] + (v[2] - w) * fx, v[1] + (v[3] - h) * fy, w, h])
+  })
+  const zoomed = view[2] < base[2] - 0.5
+
+  const rel = (el: Element, x: number, y: number) => {
+    const r = el.getBoundingClientRect()
+    return { fx: (x - r.left) / r.width, fy: (y - r.top) / r.height, r }
+  }
+  const handlers = {
+    onPointerDown(e: RPointerEvent<SVGSVGElement>) {
+      if (e.pointerType === 'mouse' && e.button !== 0) return
+      pts.current.set(e.pointerId, { x: e.clientX, y: e.clientY })
+      if (pts.current.size === 1) {
+        const now = Date.now()
+        if (now - tap.current < 300) {
+          const { fx, fy } = rel(e.currentTarget, e.clientX, e.clientY)
+          if (zoomed) setView(base)
+          else zoomAt(2.5, fx, fy)
+          tap.current = 0
+        } else tap.current = now
+      }
+      if (pts.current.size === 2 || zoomed) { try { e.currentTarget.setPointerCapture(e.pointerId) } catch { /* ignore */ } }
+      last.current = null
+    },
+    onPointerMove(e: RPointerEvent<SVGSVGElement>) {
+      const p = pts.current.get(e.pointerId)
+      if (!p) return
+      const before = [...pts.current.values()].map(q => ({ ...q }))
+      p.x = e.clientX
+      p.y = e.clientY
+      const after = [...pts.current.values()]
+      const r = e.currentTarget.getBoundingClientRect()
+      if (after.length === 2) {
+        const d = (a: typeof p, b: typeof p) => Math.hypot(a.x - b.x, a.y - b.y)
+        const d0 = d(before[0], before[1])
+        const d1 = d(after[0], after[1])
+        if (d0 < 1) return
+        const mx0 = (before[0].x + before[1].x) / 2
+        const my0 = (before[0].y + before[1].y) / 2
+        const mx1 = (after[0].x + after[1].x) / 2
+        const my1 = (after[0].y + after[1].y) / 2
+        setView(v => {
+          const k = d1 / d0
+          const w = v[2] / k
+          const h = v[3] / k
+          // the point under the fingers stays under the fingers
+          const sx = v[0] + ((mx0 - r.left) / r.width) * v[2]
+          const sy = v[1] + ((my0 - r.top) / r.height) * v[3]
+          return clamp([sx - ((mx1 - r.left) / r.width) * w, sy - ((my1 - r.top) / r.height) * h, w, h])
+        })
+      } else if (after.length === 1 && zoomed) {
+        const dx = p.x - before[0].x
+        const dy = p.y - before[0].y
+        setView(v => clamp([v[0] - (dx * v[2]) / r.width, v[1] - (dy * v[3]) / r.height, v[2], v[3]]))
+      }
+    },
+    onPointerUp(e: RPointerEvent<SVGSVGElement>) { pts.current.delete(e.pointerId) },
+    onPointerCancel(e: RPointerEvent<SVGSVGElement>) { pts.current.delete(e.pointerId) },
+  }
+  // wheel needs a non-passive listener to keep the page from scrolling
+  const svg = useRef<SVGSVGElement | null>(null)
+  const zoomedRef = useRef(zoomed)
+  zoomedRef.current = zoomed
+  useEffect(() => {
+    const el = svg.current
+    if (!el) return
+    const onWheel = (e: WheelEvent) => {
+      if (!e.ctrlKey && !zoomedRef.current) return
+      e.preventDefault()
+      const { fx, fy } = rel(el, e.clientX, e.clientY)
+      zoomAt(Math.exp(-e.deltaY / 300), fx, fy)
+    }
+    el.addEventListener('wheel', onWheel, { passive: false })
+    return () => el.removeEventListener('wheel', onWheel)
+  }, [key]) // eslint-disable-line react-hooks/exhaustive-deps
+  return { view, zoomed, handlers, zoomAt, svg, reset: () => setView(base) }
+}
+
+/** What stops the boxes, in words: a conveyor of our program stands while boxes wait in front of it. */
+export function stuckHint(line: Line, plc: Plc): string | null {
+  if (plc.mode !== 'RUN') {
+    const waiting = [...line.items.values()].some(l => l.length > 0) || [...line.waiting.values()].some(n => n > 0)
+    return waiting ? 'CPU в STOP: выходы выключены, все Band с мотором стоят. Нажми ▶ Пуск.' : null
+  }
+  for (const c of line.def.conveyors) {
+    if (c.motor || typeof c.next !== 'string') continue
+    const next = line.conv(c.next)
+    if (!next.motor || line.running(plc, next)) continue
+    const len = line.lengths.get(c.id) ?? 0
+    if ((line.items.get(c.id) ?? []).some(it => it.pos >= len - 1)) {
+      return `Коробки ждут на ${c.num ?? c.label}: дальше ${next.label} стоит. Его мотор ${next.tag ?? ''} (${next.motor}) включает твоя программа.`
+    }
+  }
+  return null
+}
+
+export function LineScene({ line, plc, fit, full, onFull }: { line: Line; plc: Plc; fit?: boolean; full?: boolean; onFull?(): void }) {
   const def = line.def
+  const z = useZoom(def.view)
   const [vx, vy, vw, vh] = def.view
   const cabinet = def.conveyors.length === 0
   const sinkCount = (id: string) => line.sunk.filter(s => s.conv === id).length
   return (
-    <svg className={`scene${def.hmi ? " hmi" : ""}`} viewBox={`${vx} ${vy} ${vw} ${vh}`} role="img" aria-label={def.title}>
+    <div className={`scene-wrap${fit ? ' fit' : ''}`}>
+    <svg className={`scene${def.hmi ? ' hmi' : ''}${z.zoomed ? ' zoomed' : ''}`} viewBox={z.view.join(' ')} role="img" aria-label={def.title} ref={z.svg} {...z.handlers}>
       <defs>
         <pattern id="floor" width="40" height="40" patternUnits="userSpaceOnUse">
           <rect width="40" height="40" fill="#11161b" />
@@ -290,12 +416,15 @@ export function LineScene({ line, plc }: { line: Line; plc: Plc }) {
       {(def.lamps ?? []).filter(l => l.at).map(l => (
         <Lamp key={l.address} x={l.at![0]} y={l.at![1]} on={plc.getOutput(l.address)} color={l.color} name={cabinet ? `${l.name} ${l.address}` : l.name} />
       ))}
-      {line.faults.length > 0 && (
-        <g className="fault-banner">
-          <rect x={vx + 20} y={vy + vh - 46} width={vw - 40} height="36" rx="6" />
-          <text x={vx + vw / 2} y={vy + vh - 22} textAnchor="middle">Störung: {line.faults[line.faults.length - 1]}</text>
-        </g>
-      )}
     </svg>
+    {line.faults.length > 0 && <div className="fault-banner">Störung: {line.faults[line.faults.length - 1]}</div>}
+    {plc.mode !== 'RUN' && <div className="cpu-stop-tag">CPU STOP</div>}
+    <div className="zoom-btns">
+      <button onClick={() => z.zoomAt(1.6)} aria-label="Приблизить">+</button>
+      <button onClick={() => z.zoomAt(1 / 1.6)} disabled={!z.zoomed} aria-label="Отдалить">−</button>
+      {z.zoomed && <button onClick={z.reset} aria-label="Весь цех">⤢</button>}
+      {onFull && <button onClick={onFull} aria-label={full ? 'Свернуть' : 'На весь экран'}>{full ? '✕' : '⛶'}</button>}
+    </div>
+    </div>
   )
 }
