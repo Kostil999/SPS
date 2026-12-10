@@ -741,3 +741,10 @@ body.no-scroll { overflow: hidden; }
 }
 .tia-darkbg { background: var(--hall); min-height: 100%; }
 .theme-real { --accent: #ffb347; }
+
+/* work screens use the whole width of a big monitor */
+.screen:has(.bench) { max-width: none; }
+@media (min-width: 1800px) {
+  .bench { grid-template-columns: minmax(560px, 0.75fr) minmax(0, 1.6fr); padding: 10px 16px 0; gap: 16px; }
+  .bench-right { --scene-max: calc(100dvh - 270px); }
+}
