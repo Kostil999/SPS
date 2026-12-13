@@ -1,3 +1,4 @@
+import { tr } from '../i18n'
 import { useMemo, useState } from 'react'
 import type { Project } from '../engine'
 import { MACHINE_DEFS, makeMachine } from '../content/machines'
@@ -12,18 +13,18 @@ export function Sandbox({ machine }: { machine: string }) {
   const [lang, setLang] = useState<'KOP' | 'SCL'>('KOP')
   const key = `sandbox:${m}:${lang}`
   const fixed = useMemo(() => new Set(startProject(makeMachine(m), {}).tags.map(t => t.name)), [m])
-  const project: Project = p.code[key] ?? startProject(makeMachine(m), { lang, startScl: lang === 'SCL' ? '// SCL: например\n// "M1_Band" := "S1_Start";\n' : undefined })
+  const project: Project = p.code[key] ?? startProject(makeMachine(m), { lang, startScl: lang === 'SCL' ? tr('// SCL: например\n// "M1_Band" := "S1_Start";\n') : undefined })
   const top = (
     <section className="lesson-card">
       <div className="lesson-head">
-        <button className="back" onClick={() => go({ name: 'home' })} aria-label="Назад">‹</button>
+        <button className="back" onClick={() => go({ name: 'home' })} aria-label={tr('Назад')}>‹</button>
         <div>
-          <div className="kicker">Песочница</div>
+          <div className="kicker">{tr('Песочница')}</div>
           <h2>{MACHINE_DEFS[m].title}</h2>
         </div>
       </div>
       <div className="tabs">
-        <select value={m} onChange={e => go({ name: 'sandbox', machine: e.target.value })} aria-label="Машина">
+        <select value={m} onChange={e => go({ name: 'sandbox', machine: e.target.value })} aria-label={tr('Машина')}>
           {Object.values(MACHINE_DEFS).map(d => <option key={d.id} value={d.id}>{d.title}</option>)}
         </select>
         <div className="seg">

@@ -1,5 +1,6 @@
 // Machine parts with their own signals. Each one is configured with addresses and tag names,
 // so the same Etikettierer or Roboter can appear in a lesson and in the big line of world 10.
+import { tr } from '../i18n'
 import type { Plc } from '../engine'
 import type { Device, Item, Line } from './line'
 import type { IoPoint } from './plant'
@@ -55,13 +56,13 @@ export class Etikettierer implements Device {
     const under = line.occupied(this.cfg.conv, this.cfg.at)
     if (this.pos > 0.5 && under && line.running(plc, c) !== 0) {
       under.label = 'bad'
-      line.fault('Etikett schief: Band ехал, пока Stempel был внизу')
+      line.fault(tr('Etikett schief: Band ехал, пока Stempel был внизу'))
     }
     if (this.pos >= 1 && !this.applied) {
       this.applied = true
       this.labels++
-      if (!under) line.fault('Etikett в пустоту: под Stempel не было коробки')
-      else if (under.label) line.fault('Doppeletikett: коробка уже была с этикеткой')
+      if (!under) line.fault(tr('Etikett в пустоту: под Stempel не было коробки'))
+      else if (under.label) line.fault(tr('Doppeletikett: коробка уже была с этикеткой'))
       else under.label = 'ok'
     }
     if (this.pos <= 0.02) this.applied = false
@@ -174,10 +175,10 @@ export class Palettenplatz implements Device {
     for (; this.seen < line.sunk.length; this.seen++) {
       const ev = line.sunk[this.seen]
       if (ev.conv !== this.cfg.conv) continue
-      if (!this.present) line.fault('Karton упал на пол: Palette не было на месте')
+      if (!this.present) line.fault(tr('Karton упал на пол: Palette не было на месте'))
       else {
         this.load++
-        if (this.load > this.cfg.cap) line.fault(`Palette перегружена: ${this.load} коробок, а помещается ${this.cfg.cap}`)
+        if (this.load > this.cfg.cap) line.fault(tr('Palette перегружена: {p0} коробок, а помещается {p1}', { p0: this.load, p1: this.cfg.cap }))
       }
     }
     const w = plc.getOutput(this.cfg.wechsel.address)
@@ -187,7 +188,7 @@ export class Palettenplatz implements Device {
       this.leaving -= dt
       if (this.leaving <= 0) {
         this.leaving = 0
-        if (this.load < this.cfg.cap) line.fault(`Palette ушла неполной: ${this.load} из ${this.cfg.cap}`)
+        if (this.load < this.cfg.cap) line.fault(tr('Palette ушла неполной: {p0} из {p1}', { p0: this.load, p1: this.cfg.cap }))
         this.present = false
         this.changing = this.cfg.change ?? 2000
         this.pallets++
@@ -297,7 +298,7 @@ export class Roboter implements Device {
       line.faults = line.faults.filter(f => !f.startsWith(`${this.cfg.name ?? 'Roboter'}:`))
     }
     if (w && !this.prevW && this.present && this.changing === 0) {
-      if (this.phase !== 'idle' && this.phase !== 'error') this.fail(line, 'Palettenwechsel во время движения робота')
+      if (this.phase !== 'idle' && this.phase !== 'error') this.fail(line, tr('Palettenwechsel во время движения робота'))
       this.present = false
       this.changing = 2000
       this.pallets++
@@ -309,10 +310,10 @@ export class Roboter implements Device {
     if (start && !this.prevStart && this.phase === 'idle') {
       const p = readWord(plc, this.cfg.platz.address)
       const box = line.occupied(this.cfg.conv, this.cfg.at)
-      if (p < 1 || p > this.cfg.slots) this.fail(line, `Platz ${p} не существует (есть 1..${this.cfg.slots})`)
-      else if (!this.present) this.fail(line, 'нет Palette')
-      else if (this.slots[p - 1]) this.fail(line, `Platz ${p} уже занят`)
-      else if (!box) this.fail(line, 'на Pickplatz нет коробки')
+      if (p < 1 || p > this.cfg.slots) this.fail(line, tr('Platz {p0} не существует (есть 1..{p1})', { p0: p, p1: this.cfg.slots }))
+      else if (!this.present) this.fail(line, tr('нет Palette'))
+      else if (this.slots[p - 1]) this.fail(line, tr('Platz {p0} уже занят', { p0: p }))
+      else if (!box) this.fail(line, tr('на Pickplatz нет коробки'))
       else { this.target = p; this.phase = 'toPick'; this.t = 0 }
     }
     this.prevStart = start
@@ -322,7 +323,7 @@ export class Roboter implements Device {
       this.t += dt
       const c = line.conv(this.cfg.conv)
       if (this.phase === 'toPick' && line.running(plc, c) !== 0) {
-        this.fail(line, 'Band ехал, когда робот опускался на Pickplatz')
+        this.fail(line, tr('Band ехал, когда робот опускался на Pickplatz'))
         return
       }
       const T = Roboter.T[this.phase]
@@ -330,12 +331,12 @@ export class Roboter implements Device {
         this.t = 0
         if (this.phase === 'toPick') {
           const box = line.occupied(this.cfg.conv, this.cfg.at)
-          if (!box) { this.fail(line, 'коробка исчезла с Pickplatz'); return }
+          if (!box) { this.fail(line, tr('коробка исчезла с Pickplatz')); return }
           line.items.set(this.cfg.conv, line.items.get(this.cfg.conv)!.filter(x => x !== box))
           this.holding = box
           this.phase = 'toPlace'
         } else if (this.phase === 'toPlace') {
-          if (!this.present) { this.fail(line, 'Palette уехала, коробку некуда положить'); return }
+          if (!this.present) { this.fail(line, tr('Palette уехала, коробку некуда положить')); return }
           this.slots[this.target - 1] = this.holding
           this.holding = null
           this.placed++
@@ -392,8 +393,8 @@ export class PalettenAuftrag implements Device {
     for (; this.seen < line.sunk.length; this.seen++) {
       const ev = line.sunk[this.seen]
       if (ev.conv !== this.cfg.conv || ev.item.kind !== 'palette') continue
-      if (!this.active) line.fault(`Palette ${ev.item.ptype} без Anforderung: роботам она не нужна`)
-      else if (ev.item.ptype !== this.typName) line.fault(`Falscher Palettentyp: нужна ${this.typName}, пришла ${ev.item.ptype}`)
+      if (!this.active) line.fault(tr('Palette {p0} без Anforderung: роботам она не нужна', { p0: ev.item.ptype }))
+      else if (ev.item.ptype !== this.typName) line.fault(tr('Falscher Palettentyp: нужна {p0}, пришла {p1}', { p0: this.typName, p1: ev.item.ptype }))
       else {
         this.delivered++
         this.active = false

@@ -1,5 +1,6 @@
 // Program editor for KOP and FUP: networks, palette with drag and drop (or tap, then tap a + slot),
 // property sheet for the selected element, undo.
+import { tr } from '../../i18n'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   type Block, type CompileError, type Elem, type Network, type Out, type PaletteKind, type Plc, type Project,
@@ -13,8 +14,8 @@ import { TagField } from './TagField'
 export const ALL_KINDS: PaletteKind[] = ['NO', 'NC', 'P', 'N', 'NOT', 'COIL', 'NCOIL', 'S', 'R', 'TON', 'TOF', 'TP', 'CTU', 'CTD', 'CMP', 'MOVE', 'ADD', 'SUB', 'MUL', 'DIV', 'MOD']
 
 const KIND_NAME: Record<PaletteKind, string> = {
-  NO: 'Контакт НО', NC: 'Контакт НЗ', P: 'Фронт P', N: 'Фронт N', NOT: 'NOT', COIL: 'Катушка', NCOIL: 'Катушка /',
-  S: 'Set', R: 'Reset', TON: 'TON', TOF: 'TOF', TP: 'TP', CTU: 'CTU', CTD: 'CTD', CMP: 'Сравнение', MOVE: 'MOVE',
+  NO: tr('Контакт НО'), NC: tr('Контакт НЗ'), P: tr('Фронт P'), N: tr('Фронт N'), NOT: 'NOT', COIL: tr('Катушка'), NCOIL: tr('Катушка /'),
+  S: 'Set', R: 'Reset', TON: 'TON', TOF: 'TOF', TP: 'TP', CTU: 'CTU', CTD: 'CTD', CMP: tr('Сравнение'), MOVE: 'MOVE',
   ADD: 'ADD', SUB: 'SUB', MUL: 'MUL', DIV: 'DIV', MOD: 'MOD'
 }
 
@@ -123,7 +124,7 @@ export function Editor({ project, onChange, plc, online, errors, palette = ALL_K
           <button className={view === 'FUP' ? 'on' : ''} onClick={() => onView('FUP')}>FUP</button>
         </div>
         <span className="ed-block">{block.kind}{block.number} "{block.name}"</span>
-        <button className="ed-btn" disabled={!undo.current.length} onClick={() => { const p = undo.current.pop(); if (p) onChange(p) }} aria-label="Отменить">↶</button>
+        <button className="ed-btn" disabled={!undo.current.length} onClick={() => { const p = undo.current.pop(); if (p) onChange(p) }} aria-label={tr('Отменить')}>↶</button>
       </div>
 
       {block.networks.map((n, i) => {
@@ -132,13 +133,13 @@ export function Editor({ project, onChange, plc, online, errors, palette = ALL_K
         return (
           <div key={n.id} className={`k-net${isSel ? ' sel' : ''}`}>
             <div className="k-net-head" onClick={e => { e.stopPropagation(); setSelected({ net: n.id, id: null }) }}>
-              <b>Сеть {i + 1}:</b>
+              <b>{tr('Сеть {n}:', { n: i + 1 })}</b>
               {isSel && !selected?.id ? (
-                <input className="net-title" value={n.title ?? ''} placeholder="Комментарий к сети" onClick={e => e.stopPropagation()}
+                <input className="net-title" value={n.title ?? ''} placeholder={tr('Комментарий к сети')} onClick={e => e.stopPropagation()}
                   onChange={e => setNet(n.id, x => ({ ...x, title: e.target.value }))} />
               ) : <span className="net-title-text">{n.title}</span>}
               {isSel && !selected?.id && (
-                <button className="ed-btn danger" onClick={e => { e.stopPropagation(); setBlock(b => ({ ...b, networks: b.networks.filter(x => x.id !== n.id) })); setSelected(null) }}>Удалить сеть</button>
+                <button className="ed-btn danger" onClick={e => { e.stopPropagation(); setBlock(b => ({ ...b, networks: b.networks.filter(x => x.id !== n.id) })); setSelected(null) }}>{tr('Удалить сеть')}</button>
               )}
             </div>
             <div className="k-rung-scroll">
@@ -148,7 +149,7 @@ export function Editor({ project, onChange, plc, online, errors, palette = ALL_K
           </div>
         )
       })}
-      <button className="add-net" onClick={e => { e.stopPropagation(); const n = emptyNetwork(); setBlock(b => ({ ...b, networks: [...b.networks, n] })); setSelected({ net: n.id, id: null }) }}>+ Сеть</button>
+      <button className="add-net" onClick={e => { e.stopPropagation(); const n = emptyNetwork(); setBlock(b => ({ ...b, networks: [...b.networks, n] })); setSelected({ net: n.id, id: null }) }}>{tr('+ Сеть')}</button>
 
       {selItem && selNet && (
         <Props_ item={selItem} project={project} plc={plc}
@@ -168,7 +169,7 @@ export function Editor({ project, onChange, plc, online, errors, palette = ALL_K
       )}
 
       <div className="palette" onClick={e => e.stopPropagation()}>
-        <div className="palette-hint">{armed ? `${KIND_NAME[armed]}: нажми на + в ступени` : 'Перетащи вверх на ступень или нажми и выбери +'}</div>
+        <div className="palette-hint">{armed ? `${KIND_NAME[armed]}: ${tr('нажми на + в ступени')}` : tr('Перетащи вверх на ступень или нажми и выбери +')}</div>
         <div className="palette-strip">
           {palette.map(k => (
             <button key={k} className={`pal-item${armed === k ? ' on' : ''}${isOutKind(k) ? ' out' : ''}`}
@@ -218,9 +219,9 @@ function Props_({ item, project, plc, onChange, onDelete, onBranch, onClose }: {
   )
   let body: React.ReactNode = null
   switch (item.k) {
-    case 'NO': case 'NC': body = <>{kindSwitch(['NO', 'NC', 'P', 'N'])}{f('Операнд', 'op', 'bool')}</>; break
-    case 'P': case 'N': body = <>{kindSwitch(['NO', 'NC', 'P', 'N'])}{f('Операнд', 'op', 'bool')}{f('Память фронта (меркер)', 'mem', 'bool', true)}</>; break
-    case 'COIL': case 'NCOIL': case 'S': case 'R': body = <>{kindSwitch(['COIL', 'NCOIL', 'S', 'R'])}{f('Операнд', 'op', 'bool', true)}</>; break
+    case 'NO': case 'NC': body = <>{kindSwitch(['NO', 'NC', 'P', 'N'])}{f(tr('Операнд'), 'op', 'bool')}</>; break
+    case 'P': case 'N': body = <>{kindSwitch(['NO', 'NC', 'P', 'N'])}{f(tr('Операнд'), 'op', 'bool')}{f(tr('Память фронта (меркер)'), 'mem', 'bool', true)}</>; break
+    case 'COIL': case 'NCOIL': case 'S': case 'R': body = <>{kindSwitch(['COIL', 'NCOIL', 'S', 'R'])}{f(tr('Операнд'), 'op', 'bool', true)}</>; break
     case 'CMP': body = (
       <>
         <div className="seg small">{(['==', '<>', '>', '<', '>=', '<='] as const).map(o => <button key={o} className={item.cmp === o ? 'on' : ''} onClick={() => onChange({ ...item, cmp: o })}>{o}</button>)}</div>
@@ -230,27 +231,27 @@ function Props_({ item, project, plc, onChange, onDelete, onBranch, onClose }: {
     case 'TON': case 'TOF': case 'TP': body = (
       <>
         {kindSwitch(['TON', 'TOF', 'TP'])}
-        <label className="field"><span>Экземпляр (IEC_TIMER)</span><input value={item.inst} onChange={e => onChange({ ...item, inst: e.target.value.replace(/"/g, '') })} /></label>
-        {f('PT: время', 'pt', 'time')}
+        <label className="field"><span>{tr('Экземпляр (IEC_TIMER)')}</span><input value={item.inst} onChange={e => onChange({ ...item, inst: e.target.value.replace(/"/g, '') })} /></label>
+        {f(tr('PT: время'), 'pt', 'time')}
       </>
     ); break
     case 'CTU': body = (
       <>
-        <label className="field"><span>Экземпляр (IEC_COUNTER)</span><input value={item.inst} onChange={e => onChange({ ...item, inst: e.target.value.replace(/"/g, '') })} /></label>
-        {f('PV: сколько считать', 'pv', 'num')}{f('R: сброс (необязательно)', 'r', 'bool')}{f('CV: куда писать счёт (необязательно)', 'cv', 'num', true)}
+        <label className="field"><span>{tr('Экземпляр (IEC_COUNTER)')}</span><input value={item.inst} onChange={e => onChange({ ...item, inst: e.target.value.replace(/"/g, '') })} /></label>
+        {f(tr('PV: сколько считать'), 'pv', 'num')}{f(tr('R: сброс (необязательно)'), 'r', 'bool')}{f(tr('CV: куда писать счёт (необязательно)'), 'cv', 'num', true)}
       </>
     ); break
     case 'CTD': body = (
       <>
-        <label className="field"><span>Экземпляр (IEC_COUNTER)</span><input value={item.inst} onChange={e => onChange({ ...item, inst: e.target.value.replace(/"/g, '') })} /></label>
-        {f('PV: начальное значение', 'pv', 'num')}{f('LD: загрузить PV (необязательно)', 'ld', 'bool')}{f('CV: куда писать счёт (необязательно)', 'cv', 'num', true)}
+        <label className="field"><span>{tr('Экземпляр (IEC_COUNTER)')}</span><input value={item.inst} onChange={e => onChange({ ...item, inst: e.target.value.replace(/"/g, '') })} /></label>
+        {f(tr('PV: начальное значение'), 'pv', 'num')}{f(tr('LD: загрузить PV (необязательно)'), 'ld', 'bool')}{f(tr('CV: куда писать счёт (необязательно)'), 'cv', 'num', true)}
       </>
     ); break
-    case 'MOVE': body = <>{f('IN: что', 'in', 'any')}{f('OUT1: куда', 'out', 'any', true)}</>; break
+    case 'MOVE': body = <>{f(tr('IN: что'), 'in', 'any')}{f(tr('OUT1: куда'), 'out', 'any', true)}</>; break
     case 'MATH': body = (
       <>
         <div className="seg small">{(['ADD', 'SUB', 'MUL', 'DIV', 'MOD'] as const).map(o => <button key={o} className={item.fn === o ? 'on' : ''} onClick={() => onChange({ ...item, fn: o })}>{o}</button>)}</div>
-        {f('IN1', 'a', 'num')}{f('IN2', 'b', 'num')}{f('OUT: результат', 'out', 'num', true)}
+        {f('IN1', 'a', 'num')}{f('IN2', 'b', 'num')}{f(tr('OUT: результат'), 'out', 'num', true)}
       </>
     ); break
     default: body = null
@@ -258,13 +259,13 @@ function Props_({ item, project, plc, onChange, onDelete, onBranch, onClose }: {
   return (
     <div className="props" onClick={e => e.stopPropagation()}>
       <div className="props-head">
-        <b>{item.k === 'COIL' ? 'Катушка' : item.k === 'NO' ? 'Контакт НО' : item.k === 'NC' ? 'Контакт НЗ' : item.k === 'MATH' ? item.fn : item.k}</b>
-        <button className="ed-btn" onClick={onClose} aria-label="Закрыть">✕</button>
+        <b>{item.k === 'COIL' ? tr('Катушка') : item.k === 'NO' ? tr('Контакт НО') : item.k === 'NC' ? tr('Контакт НЗ') : item.k === 'MATH' ? item.fn : item.k}</b>
+        <button className="ed-btn" onClick={onClose} aria-label={tr('Закрыть')}>✕</button>
       </div>
       {body}
       <div className="props-actions">
-        {onBranch && <button className="ed-btn" onClick={onBranch}>Ветвь ИЛИ</button>}
-        <button className="ed-btn danger" onClick={onDelete}>Удалить</button>
+        {onBranch && <button className="ed-btn" onClick={onBranch}>{tr('Ветвь ИЛИ')}</button>}
+        <button className="ed-btn danger" onClick={onDelete}>{tr('Удалить')}</button>
       </div>
     </div>
   )

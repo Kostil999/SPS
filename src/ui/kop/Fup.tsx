@@ -1,5 +1,6 @@
 // FUP (Funktionsplan) view of the same networks: series = & box, parallel = >=1 box,
 // timers and counters as boxes, coils as = / S / R boxes. Editing uses the same selection and slots as KOP.
+import { tr } from '../../i18n'
 import type { ReactNode } from 'react'
 import { type Elem, type Network, type Out, type Plc, slotKey } from '../../engine'
 import { type EditCtx, flowOf, opLabel, readBit, value } from './Kop'
@@ -70,7 +71,7 @@ function SlotRow({ c, k }: { c: Ctx; k: string }) {
   if (c.edit?.armed !== 'elem') return null
   return (
     <div className="f-inrow">
-      <button className="k-slot" data-slot={k} onClick={e => { e.stopPropagation(); c.edit!.onSlot(k) }} aria-label="Вставить сюда"><span>+</span></button>
+      <button className="k-slot" data-slot={k} onClick={e => { e.stopPropagation(); c.edit!.onSlot(k) }} aria-label={tr('Вставить сюда')}><span>+</span></button>
       <span className="f-wire" />
     </div>
   )

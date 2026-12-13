@@ -1,6 +1,7 @@
 // Devices of the whole hall (Zentrale Palettierung 270077, CSi): tracking of the cartons on the sorter,
 // robot cells LINEx with pickpoints and endpoints, the transfer car on its rail, pallet destackers,
 // Strema wrappers, the exit to the forklift. Pure TypeScript, the UI only draws the state.
+import { tr } from '../i18n'
 import type { Plc } from '../engine'
 import type { Pt } from './geom'
 import type { Device, Item, Line } from './line'
@@ -148,7 +149,7 @@ export class Zelle implements Device {
     const l = this.cfg.lanes[this.lane]
     this.t += dt
     if (this.phase === 'grab' && line.running(plc, line.conv(l.pick)) !== 0) {
-      line.fault(`${this.cfg.name}: Band ${l.pick} поехал, пока робот брал коробку`)
+      line.fault(tr('{p0}: Band {p1} поехал, пока робот брал коробку', { p0: this.cfg.name, p1: l.pick }))
       this.phase = 'idle'
       return
     }
@@ -158,14 +159,14 @@ export class Zelle implements Device {
       const box = atEnd(line, l.pick, 14)
       if (!box) { this.phase = 'idle'; return }
       line.items.set(l.pick, line.items.get(l.pick)!.filter(x => x !== box))
-      if (box.nio) line.fault(`Pickpoint ${l.pick}: NIO-Karton дошёл до робота, его надо было ausschleusen`)
-      else if (box.article !== l.article) line.fault(`Falscher Artikel auf Pickpoint ${l.pick}: пришёл Art. ${box.article}, назначен Art. ${l.article}`)
+      if (box.nio) line.fault(tr('Pickpoint {p0}: NIO-Karton дошёл до робота, его надо было ausschleusen', { p0: l.pick }))
+      else if (box.article !== l.article) line.fault(tr('Falscher Artikel auf Pickpoint {p0}: пришёл Art. {p1}, назначен Art. {p2}', { p0: l.pick, p1: box.article, p2: l.article }))
       this.holding = box
       this.phase = 'place'
     } else if (this.phase === 'place') {
       const p = this.pallet(line, this.lane)
       if (!p) {
-        line.fault(`${this.cfg.name}: Palette ${l.pal} уехала, коробку некуда положить`)
+        line.fault(tr('{p0}: Palette {p1} уехала, коробку некуда положить', { p0: this.cfg.name, p1: l.pal }))
         this.holding = null
         this.phase = 'idle'
         return
@@ -263,8 +264,8 @@ export class Transferwagen implements Device {
     this.moving = false
     if (fahren) {
       const st = this.cfg.stations.find(s => s.num === ziel)
-      if (this.busy > 0) line.fault('Transferwagen: Fahrbefehl во время Übergabe, палета упала бы')
-      else if (!st) line.fault(`Transferwagen: Ziel ${ziel} не существует`)
+      if (this.busy > 0) line.fault(tr('Transferwagen: Fahrbefehl во время Übergabe, палета упала бы'))
+      else if (!st) line.fault(tr('Transferwagen: Ziel {p0} не существует', { p0: ziel }))
       else if (Math.abs(st.x - this.x) >= 0.5) {
         const v = ((this.cfg.speed ?? 700) * dt) / 1000
         const d = st.x - this.x
@@ -284,7 +285,7 @@ export class Transferwagen implements Device {
   }
   private begin(line: Line, op: 'auf' | 'ab') {
     if (this.busy > 0) return
-    if (!this.station()) { line.fault(`Transferwagen: ${op === 'auf' ? 'Aufnehmen' : 'Abgeben'} между станциями`); return }
+    if (!this.station()) { line.fault(tr('Transferwagen: {p0} между станциями', { p0: op === 'auf' ? 'Aufnehmen' : 'Abgeben' })); return }
     this.op = op
     this.busy = this.cfg.transferMs ?? 900
   }
@@ -294,25 +295,25 @@ export class Transferwagen implements Device {
     this.op = null
     if (!st) return
     if (op === 'auf') {
-      if (st.kind === 'wickler') { line.fault(`Transferwagen: со Strema ${st.num} ничего не забирают`); return }
+      if (st.kind === 'wickler') { line.fault(tr('Transferwagen: со Strema {p0} ничего не забирают', { p0: st.num })); return }
       const it = atEnd(line, st.conv)
-      if (!it) { line.fault(`Transferwagen: на ${st.num} нет палеты`); return }
+      if (!it) { line.fault(tr('Transferwagen: на {p0} нет палеты', { p0: st.num })); return }
       const full = (it.load ?? 0) > 0
-      if (full ? this.voll : this.leer) { line.fault(`Transferwagen: ${full ? '5113' : '5112'} уже занята`); return }
+      if (full ? this.voll : this.leer) { line.fault(tr('Transferwagen: {p0} уже занята', { p0: full ? '5113' : '5112' })); return }
       line.items.set(st.conv, line.items.get(st.conv)!.filter(x => x !== it))
       if (full) this.voll = it
       else this.leer = it
       return
     }
-    if (st.kind === 'quelle') { line.fault(`Transferwagen: на Entstapler ${st.num} палеты не сдают`); return }
+    if (st.kind === 'quelle') { line.fault(tr('Transferwagen: на Entstapler {p0} палеты не сдают', { p0: st.num })); return }
     const it = st.kind === 'ziel' ? this.leer : this.voll ?? this.leer
-    if (!it) { line.fault(`Transferwagen: нечего abgeben на ${st.num}`); return }
+    if (!it) { line.fault(tr('Transferwagen: нечего abgeben на {p0}', { p0: st.num })); return }
     const len = line.lengths.get(st.conv) ?? 0
     if ((line.items.get(st.conv) ?? []).some(x => x.pos - x.len < it.len + 6 || len < it.len)) {
-      line.fault(`Transferwagen: место ${st.num} занято, палета не встала`)
+      line.fault(tr('Transferwagen: место {p0} занято, палета не встала', { p0: st.num }))
       return
     }
-    if (st.kind === 'ziel' && st.ptype && it.ptype !== st.ptype) line.fault(`Falscher Palettentyp auf ${st.num}: нужна ${st.ptype}, пришла ${it.ptype}`)
+    if (st.kind === 'ziel' && st.ptype && it.ptype !== st.ptype) line.fault(tr('Falscher Palettentyp auf {p0}: нужна {p1}, пришла {p2}', { p0: st.num, p1: st.ptype, p2: it.ptype }))
     if (!line.place(st.conv, it)) return
     if (it === this.leer) this.leer = null
     else this.voll = null
@@ -353,7 +354,7 @@ export class Entstapler implements Device {
   step(plc: Plc, line: Line, dt: number) {
     const v = plc.getOutput(this.cfg.vereinzeln.address)
     if (v && !this.prev && this.busy === 0 && this.stack > 0) {
-      if ((line.items.get(this.cfg.conv) ?? []).some(x => x.pos - x.len < 90)) line.fault(`Entstapler ${this.cfg.num}: место на ${this.cfg.conv} занято`)
+      if ((line.items.get(this.cfg.conv) ?? []).some(x => x.pos - x.len < 90)) line.fault(tr('Entstapler {p0}: место на {p1} занято', { p0: this.cfg.num, p1: this.cfg.conv }))
       else this.busy = 1300
     }
     this.prev = v
@@ -413,14 +414,14 @@ export class Wickler implements Device {
     const s = plc.getOutput(this.cfg.start.address)
     const under = line.occupied(this.cfg.conv, this.cfg.at)
     if (s && !this.prev && this.busy === 0) {
-      if (!under) line.fault(`Wickler ${this.cfg.num}: Start без палеты`)
+      if (!under) line.fault(tr('Wickler {p0}: Start без палеты', { p0: this.cfg.num }))
       else if (!under.wrap) { this.busy = this.cfg.ms ?? 4000; this.target = under }
     }
     this.prev = s
     if (this.busy > 0) {
       this.turns += dt / 600
       if (line.running(plc, line.conv(this.cfg.conv)) !== 0) {
-        line.fault(`Wickler ${this.cfg.num}: Band поехал во время wickeln, плёнка порвалась`)
+        line.fault(tr('Wickler {p0}: Band поехал во время wickeln, плёнка порвалась', { p0: this.cfg.num }))
         this.busy = 0
         this.target = null
         return
@@ -461,8 +462,8 @@ export class Ausgang implements Device {
       const { conv, item } = line.sunk[this.seen]
       if (conv === this.cfg.nio && item.kind === 'palette') this.nio++
       if (conv !== this.cfg.conv) continue
-      const why = !(item.load ?? 0) ? 'пустая' : !item.wrap ? 'не обмотана плёнкой' : item.label !== 'ok' ? 'без этикетки Logopak' : ''
-      if (why) { this.bad++; line.fault(`Stapler 5307: палета ${why}`) } else this.good++
+      const why = !(item.load ?? 0) ? tr('пустая') : !item.wrap ? tr('не обмотана плёнкой') : item.label !== 'ok' ? tr('без этикетки Logopak') : ''
+      if (why) { this.bad++; line.fault(tr('Stapler 5307: палета {p0}', { p0: why })) } else this.good++
     }
     // Quittieren on the operator panel clears the fault list, like reset on the HMI
     if (line.panel.isPressed(this.cfg.quit)) line.faults = []

@@ -1,3 +1,4 @@
+import { tr } from '../i18n'
 // Siemens absolute addresses: %I0.0, %QW2, %MD10, %DB1.DBX0.0 and constants: TRUE, 15, T#2s, 16#FF, 1.5
 import { type ConstRef, type DataType, type MemRef, PlcError } from './types'
 
@@ -16,10 +17,10 @@ export function parseAddress(text: string): MemRef | null {
     const byte = Number(m[3])
     const bit = m[4]
     if (!size) {
-      if (bit === undefined) throw new PlcError(`В адресе ${s} нет номера бита. Бит пишется через точку: %${area}${byte}.0`)
+      if (bit === undefined) throw new PlcError(tr('В адресе {p0} нет номера бита. Бит пишется через точку: %{p1}{p2}.0', { p0: s, p1: area, p2: byte }))
       return { kind: 'mem', area, byte, bit: checkBit(bit, s), type: 'Bool' }
     }
-    if (bit !== undefined) throw new PlcError(`${s}: у байта, слова и двойного слова нет номера бита`)
+    if (bit !== undefined) throw new PlcError(tr('{p0}: у байта, слова и двойного слова нет номера бита', { p0: s }))
     return { kind: 'mem', area, byte, type: SIZE_LETTER[size] }
   }
   m = RE_DB.exec(s)
@@ -29,10 +30,10 @@ export function parseAddress(text: string): MemRef | null {
     const byte = Number(m[3])
     const bit = m[4]
     if (letter === 'X') {
-      if (bit === undefined) throw new PlcError(`В адресе ${s} нет номера бита: %DB${db}.DBX${byte}.0`)
+      if (bit === undefined) throw new PlcError(tr('В адресе {p0} нет номера бита: %DB{p1}.DBX{p2}.0', { p0: s, p1: db, p2: byte }))
       return { kind: 'mem', area: 'DB', db, byte, bit: checkBit(bit, s), type: 'Bool' }
     }
-    if (bit !== undefined) throw new PlcError(`${s}: у байта, слова и двойного слова нет номера бита`)
+    if (bit !== undefined) throw new PlcError(tr('{p0}: у байта, слова и двойного слова нет номера бита', { p0: s }))
     return { kind: 'mem', area: 'DB', db, byte, type: SIZE_LETTER[letter] }
   }
   return null
@@ -40,7 +41,7 @@ export function parseAddress(text: string): MemRef | null {
 
 function checkBit(bit: string, s: string): number {
   const n = Number(bit)
-  if (n > 7) throw new PlcError(`${s}: в байте только биты 0..7`)
+  if (n > 7) throw new PlcError(tr('{p0}: в байте только биты 0..7', { p0: s }))
   return n
 }
 
@@ -71,7 +72,7 @@ export function parseConstant(text: string): ConstRef | null {
       ms += Number(p[1]) * TIME_MS[p[2].toLowerCase()]
       rest = rest.replace(p[0], '')
     }
-    if (rest !== '' || body === '') throw new PlcError(`Не понимаю время ${s}. Пример: T#2s, T#500ms, T#1m30s`)
+    if (rest !== '' || body === '') throw new PlcError(tr('Не понимаю время {p0}. Пример: T#2s, T#500ms, T#1m30s', { p0: s }))
     return { kind: 'const', value: Math.round(ms), type: 'Time' }
   }
   const hex = /^16#([0-9A-F_]+)$/i.exec(s)

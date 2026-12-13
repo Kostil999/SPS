@@ -1,4 +1,5 @@
 // Turns operand text into a place in memory: tags, DB fields, timer and counter fields, constants.
+import { tr } from '../i18n'
 import { parseAddress, parseConstant } from './address'
 import type { DataBlock, Instance, InstanceType, Project } from './project'
 import { type DataType, type MemRef, type Ref, PlcError, SIZE } from './types'
@@ -47,15 +48,15 @@ export class Symbols {
   constructor(project: Project) {
     for (const t of project.tags) {
       const key = t.name.toLowerCase()
-      if (this.tags.has(key)) throw new PlcError(`Тег "${t.name}" объявлен дважды`)
+      if (this.tags.has(key)) throw new PlcError(tr('Тег "{p0}" объявлен дважды', { p0: t.name }))
       const r = parseAddress(t.address)
-      if (!r) throw new PlcError(`У тега "${t.name}" неверный адрес ${t.address}`)
-      if (r.area === 'DB') throw new PlcError(`Тег "${t.name}": в таблице тегов только адреса %I, %Q и %M`)
+      if (!r) throw new PlcError(tr('У тега "{p0}" неверный адрес {p1}', { p0: t.name, p1: t.address }))
+      if (r.area === 'DB') throw new PlcError(tr('Тег "{p0}": в таблице тегов только адреса %I, %Q и %M', { p0: t.name }))
       if ((r.type === 'Bool') !== (t.type === 'Bool')) {
-        throw new PlcError(`Тег "${t.name}": тип ${t.type} не подходит к адресу ${t.address}`)
+        throw new PlcError(tr('Тег "{p0}": тип {p1} не подходит к адресу {p2}', { p0: t.name, p1: t.type, p2: t.address }))
       }
       if (r.type !== 'Bool' && SIZE[r.type] !== SIZE[t.type]) {
-        throw new PlcError(`Тег "${t.name}": тип ${t.type} занимает ${SIZE[t.type]} байт, а адрес ${t.address} ${SIZE[r.type]}`)
+        throw new PlcError(tr('Тег "{p0}": тип {p1} занимает {p2} байт, а адрес {p3} {p4}', { p0: t.name, p1: t.type, p2: SIZE[t.type], p3: t.address, p4: SIZE[r.type] }))
       }
       this.tags.set(key, { ...r, type: t.type })
     }
@@ -64,7 +65,7 @@ export class Symbols {
     }
     for (const i of project.instances) {
       const key = i.name.toLowerCase()
-      if (this.inst.has(key)) throw new PlcError(`Экземпляр "${i.name}" объявлен дважды`)
+      if (this.inst.has(key)) throw new PlcError(tr('Экземпляр "{p0}" объявлен дважды', { p0: i.name }))
       this.inst.set(key, i)
     }
   }
@@ -84,12 +85,12 @@ export class Symbols {
 
   private resolveRaw(text: string): Ref {
     const s = text.trim()
-    if (!s) throw new PlcError('Операнд не заполнен: впиши тег или адрес вместо <??.?>')
+    if (!s) throw new PlcError(tr('Операнд не заполнен: впиши тег или адрес вместо <??.?>'))
     const c = parseConstant(s)
     if (c) return c
     if (s.startsWith('%')) {
       const a = parseAddress(s)
-      if (!a) throw new PlcError(`Не понимаю адрес ${s}. Примеры: %I0.0, %Q0.1, %M10.0, %MW20`)
+      if (!a) throw new PlcError(tr('Не понимаю адрес {p0}. Примеры: %I0.0, %Q0.1, %M10.0, %MW20', { p0: s }))
       return a
     }
     // "Name".Field or Name.Field
@@ -100,20 +101,20 @@ export class Symbols {
       const db = this.dbs.get(owner)
       if (db) {
         const f = db.fields.get(field.toLowerCase())
-        if (!f) throw new PlcError(`В блоке данных "${db.db.name}" нет поля ${field}`)
+        if (!f) throw new PlcError(tr('В блоке данных "{p0}" нет поля {p1}', { p0: db.db.name, p1: field }))
         return f
       }
       const inst = this.inst.get(owner)
       if (inst) {
         const fields = INSTANCE_FIELDS[inst.type]
         const key = Object.keys(fields).find(k => k.toLowerCase() === field.toLowerCase())
-        if (!key) throw new PlcError(`У ${inst.type} "${inst.name}" нет выхода ${field}. Есть: ${Object.keys(fields).join(', ')}`)
+        if (!key) throw new PlcError(tr('У {p0} "{p1}" нет выхода {p2}. Есть: {p3}', { p0: inst.type, p1: inst.name, p2: field, p3: Object.keys(fields).join(', ') }))
         return { kind: 'inst', name: inst.name, field: key, type: fields[key] }
       }
-      throw new PlcError(`Нет блока данных или экземпляра "${unquote(dot[1])}"`)
+      throw new PlcError(tr('Нет блока данных или экземпляра "{p0}"', { p0: unquote(dot[1]) }))
     }
     const tag = this.tags.get(unquote(s).toLowerCase())
     if (tag) return tag
-    throw new PlcError(`Тег "${unquote(s)}" не найден в таблице тегов`)
+    throw new PlcError(tr('Тег "{p0}" не найден в таблице тегов', { p0: unquote(s) }))
   }
 }

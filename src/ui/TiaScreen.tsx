@@ -2,6 +2,7 @@
 // Portalansicht (start view) and Projektansicht with project tree, editors, task cards, inspector window,
 // and the real workflow: Übersetzen, Simulation starten (PLCSIM), Laden in Gerät, Online verbinden, Beobachten.
 // Same project as the Halle sandbox, so the program is shared between both views.
+import { tr } from '../i18n'
 import { useEffect, useMemo, useState } from 'react'
 import { Plc, type Project, withInstances } from '../engine'
 import { HALLE_LANES, HALLE_STATIONS } from '../content/halle'
@@ -319,7 +320,7 @@ export function TiaScreen() {
             <li><b>Mathematische Funktionen:</b> ADD, SUB, MUL, DIV, MOD</li>
             <li><b>Übertragung:</b> MOVE</li>
           </ul>
-          <p className="tia-note">В KOP блоки берутся из палитры редактора: перетащи или нажми блок и место. В SCL пиши текстом, подсказки над редактором.</p>
+          <p className="tia-note">{tr('В KOP блоки берутся из палитры редактора: перетащи или нажми блок и место. В SCL пиши текстом, подсказки над редактором.')}</p>
           <h4>Stationen Transferwagen</h4>
           <div className="tia-small">{HALLE_STATIONS.map(s => `${s.num}${s.ptype ? ` (${s.ptype})` : ''}`).join(' · ')}</div>
           <h4>Pickpoints und Artikel</h4>
@@ -362,7 +363,7 @@ export function TiaScreen() {
   return (
     <div className="tia" data-pane={pane} onClick={() => menu && setMenu(null)}>
       <div className="tia-title">
-        <button className="tia-x" onClick={() => go({ name: 'home' })} aria-label="Закрыть">‹</button>
+        <button className="tia-x" onClick={() => go({ name: 'home' })} aria-label={tr('Закрыть')}>‹</button>
         <span>TIA Portal V19 · Projekt Halle_270077</span>
         <span className="tia-sim-tag">Lernsimulation</span>
       </div>
@@ -499,7 +500,7 @@ function PortalView({ onOpen, onBack, startSim }: { onOpen(t: Tab): void; onBack
   return (
     <div className="tia-portal">
       <div className="tia-portal-head">
-        <button className="tia-x" onClick={onBack} aria-label="Назад">‹</button>
+        <button className="tia-x" onClick={onBack} aria-label={tr('Назад')}>‹</button>
         <div>
           <div className="tia-portal-brand">Totally Integrated Automation</div>
           <div className="tia-portal-sub">PORTAL · Lernsimulation · Projekt Halle_270077</div>

@@ -1,3 +1,4 @@
+import { tr } from '../i18n'
 // Generic material flow: conveyors (Band, Rollenbahn), light barriers, buttons, lamps, sources, sinks and
 // devices (Etikettierer, Kamera, Roboter, ...). Every machine of the game is a Line with its own layout.
 // Pure TypeScript: the UI only draws the state.
@@ -269,7 +270,7 @@ export class Line implements Plant {
     // reverse and forward at once burns the contactor
     for (const c of this.def.conveyors) {
       if (c.motor && c.reverse && plc.getOutput(c.motor) && plc.getOutput(c.reverse)) {
-        this.fault(`${c.label}: вперёд и назад одновременно, защита мотора сработала`)
+        this.fault(tr('{p0}: вперёд и назад одновременно, защита мотора сработала', { p0: c.label }))
       }
     }
     const stops = this.devices.flatMap(d => d.stops?.(plc, this) ?? [])
@@ -320,7 +321,7 @@ export class Line implements Plant {
       if (newPos < want - 0.01) {
         if (it.blockedMs === 0 && (ahead || newPos >= len)) it.bump = 300
         it.blockedMs += dt
-        if (c.jam && it.blockedMs > JAM_MS) this.fault(`Stau auf ${c.label}: коробки упёрлись, а Band продолжает ехать`)
+        if (c.jam && it.blockedMs > JAM_MS) this.fault(tr('Stau auf {p0}: коробки упёрлись, а Band продолжает ехать', { p0: c.label }))
       } else it.blockedMs = 0
       it.pos = Math.max(it.pos, newPos)
       ahead = it
@@ -370,7 +371,7 @@ export class Line implements Plant {
         return 'gone'
       case 'drop':
         this.dropped.push(it)
-        this.fault(`${it.kind === 'palette' ? 'Palette' : 'Karton'} упал с конца ${c.label}`)
+        this.fault(tr('{p0} упал с конца {p1}', { p0: it.kind === 'palette' ? 'Palette' : 'Karton', p1: c.label }))
         return 'gone'
       default:
         return 'hold'

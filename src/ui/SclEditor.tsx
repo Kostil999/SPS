@@ -1,5 +1,6 @@
 // SCL text editor with line numbers, keyword colors, error lines and the online view
 // (values of the variables next to the lines that ran in the last cycle, like in TIA Portal).
+import { tr } from '../i18n'
 import { useRef, useState } from 'react'
 import type { CompileError, Plc, Project } from '../engine'
 
@@ -66,8 +67,8 @@ export function SclEditor({ project, source, onChange, plc, online, errors, bloc
       <div className="scl-head">
         <span>OB1 "{blockName}"</span>
         <span className="scl-size">
-          <button onClick={() => resize(-1)} disabled={size === SIZES[0]} aria-label="Мельче">A−</button>
-          <button onClick={() => resize(1)} disabled={size === SIZES[SIZES.length - 1]} aria-label="Крупнее">A+</button>
+          <button onClick={() => resize(-1)} disabled={size === SIZES[0]} aria-label={tr('Мельче')}>A−</button>
+          <button onClick={() => resize(1)} disabled={size === SIZES[SIZES.length - 1]} aria-label={tr('Крупнее')}>A+</button>
           <span className="kop-lang">SCL</span>
         </span>
       </div>

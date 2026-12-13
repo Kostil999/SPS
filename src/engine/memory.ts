@@ -1,3 +1,4 @@
+import { tr } from '../i18n'
 // Memory areas of the CPU: process image of inputs (I), outputs (Q), bit memory (M), data blocks (DB).
 // Byte order is big endian, as in S7.
 import { type Area, type DataType, type MemRef, type Value, PlcError, SIZE } from './types'
@@ -14,7 +15,7 @@ export class Memory {
   private bytes(r: MemRef): Uint8Array {
     if (r.area === 'DB') {
       const b = this.DB.get(r.db ?? -1)
-      if (!b) throw new PlcError(`Блока данных DB${r.db} нет в программе`)
+      if (!b) throw new PlcError(tr('Блока данных DB{p0} нет в программе', { p0: r.db }))
       return b
     }
     return this[r.area as Exclude<Area, 'DB'>]
@@ -25,7 +26,7 @@ export class Memory {
     const b = this.bytes(r)
     const size = Math.max(1, SIZE[r.type])
     if (r.byte < 0 || r.byte + size > b.length) {
-      throw new PlcError(`Адрес ${formatAddress(r)} за пределами области (${b.length} байт)`)
+      throw new PlcError(tr('Адрес {p0} за пределами области ({p1} байт)', { p0: formatAddress(r), p1: b.length }))
     }
   }
 

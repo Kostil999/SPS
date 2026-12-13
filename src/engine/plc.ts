@@ -3,6 +3,7 @@
 //   2. run OB1 network by network, top to bottom
 //   3. copy the process image of outputs (PAA / PIQ) to the output terminals
 // Time is simulated: every cycle moves the clock by cycleMs, so pause and single steps are exact.
+import { tr } from '../i18n'
 import { formatAddress, parseAddress } from './address'
 import type { Block, Elem, Flow, Network, Operand, Out } from './ir'
 import { Memory, wrapInt } from './memory'
@@ -87,7 +88,7 @@ export class Plc {
       return this.errors
     }
     for (const db of project.dbs) {
-      if (this.mem.DB.has(db.number)) { this.errors.push({ message: `Номер DB${db.number} занят дважды` }); continue }
+      if (this.mem.DB.has(db.number)) { this.errors.push({ message: tr('Номер DB{p0} занят дважды', { p0: db.number }) }); continue }
       const { size, fields } = layoutDb(db)
       this.mem.DB.set(db.number, new Uint8Array(size))
       for (const f of db.fields) {
@@ -96,7 +97,7 @@ export class Plc {
     }
     for (const i of project.instances) this.inst.set(i.name.toLowerCase(), freshInstance(i.type))
     if (!project.blocks.some(b => b.kind === 'OB' && b.number === 1)) {
-      this.errors.push({ message: 'В программе нет OB1 (Main): CPU нечего выполнять' })
+      this.errors.push({ message: tr('В программе нет OB1 (Main): CPU нечего выполнять') })
     }
     this.scl.clear()
     for (const b of project.blocks) {
@@ -160,7 +161,7 @@ export class Plc {
   /** Sets an input word (an Int from a device, for example a pallet type): setInputWord('%IW4', 3). */
   setInputWord(address: string, v: number): void {
     const r = parseAddress(address)
-    if (!r || r.area !== 'I' || r.type === 'Bool') throw new PlcError(`${address}: нужно входное слово`)
+    if (!r || r.area !== 'I' || r.type === 'Bool') throw new PlcError(tr('{p0}: нужно входное слово', { p0: address }))
     const x = v & 0xffff
     this.inputs[r.byte] = x >> 8
     this.inputs[r.byte + 1] = x & 0xff
@@ -200,13 +201,13 @@ export class Plc {
         if (op === undefined) return
         try {
           const r = this.syms.resolve(op)
-          if (write && r.kind === 'const') throw new PlcError(`В константу ${op} нельзя записать`)
-          if (write && r.kind === 'mem' && r.area === 'I') throw new PlcError(`${op} это вход: программа его только читает. Для записи нужен выход %Q или меркер %M`)
-          if (write && r.kind === 'inst') throw new PlcError(`${op}: выходы таймера и счётчика пишет сам блок`)
+          if (write && r.kind === 'const') throw new PlcError(tr('В константу {p0} нельзя записать', { p0: op }))
+          if (write && r.kind === 'mem' && r.area === 'I') throw new PlcError(tr('{p0} это вход: программа его только читает. Для записи нужен выход %Q или меркер %M', { p0: op }))
+          if (write && r.kind === 'inst') throw new PlcError(tr('{p0}: выходы таймера и счётчика пишет сам блок', { p0: op }))
           if (types === 'num') {
-            if (r.type === 'Bool') throw new PlcError(`${op} это бит (Bool), а здесь нужно число`)
+            if (r.type === 'Bool') throw new PlcError(tr('{p0} это бит (Bool), а здесь нужно число', { p0: op }))
           } else if (types !== 'any' && !types.includes(r.type) && !(r.kind === 'const' && fitsConst(r.type, types))) {
-            throw new PlcError(`${op} имеет тип ${r.type}, а здесь нужен ${types.join(' или ')}`)
+            throw new PlcError(tr('{p0} имеет тип {p1}, а здесь нужен {p2}', { p0: op, p1: r.type, p2: types.join(tr(' или ')) }))
           }
         } catch (e) {
           this.errors.push({ ...where, elem: id, message: msg(e) })
@@ -214,8 +215,8 @@ export class Plc {
       }
       const needInst = (id: string, name: string, types: InstanceType[]) => {
         const i = this.syms.instance(name)
-        if (!i) this.errors.push({ ...where, elem: id, message: `Экземпляр "${name}" не объявлен. Для таймера нужен свой экземпляр (IEC_TIMER)` })
-        else if (!types.includes(i.type)) this.errors.push({ ...where, elem: id, message: `"${name}" это ${i.type}, а блок ждёт ${types.join(' или ')}` })
+        if (!i) this.errors.push({ ...where, elem: id, message: tr('Экземпляр "{p0}" не объявлен. Для таймера нужен свой экземпляр (IEC_TIMER)', { p0: name }) })
+        else if (!types.includes(i.type)) this.errors.push({ ...where, elem: id, message: tr('"{p0}" это {p1}, а блок ждёт {p2}', { p0: name, p1: i.type, p2: types.join(tr(' или ')) }) })
       }
       const walk = (e: Elem) => {
         switch (e.k) {
@@ -231,9 +232,9 @@ export class Plc {
             needInst(e.id, e.inst, ['CTD', 'CTUD']); need(e.id, e.pv, ['Int', 'DInt']); need(e.id, e.ld, ['Bool']); need(e.id, e.cv, ['Int', 'DInt', 'Word'], true); break
           case 'SER': e.items.forEach(walk); break
           case 'PAR':
-            if (e.branches.length === 0) this.errors.push({ ...where, elem: e.id, message: 'Пустое ответвление' })
+            if (e.branches.length === 0) this.errors.push({ ...where, elem: e.id, message: tr('Пустое ответвление') })
             for (const br of e.branches) {
-              if (br.k === 'SER' && br.items.length === 0) this.errors.push({ ...where, elem: br.id, message: 'Пустая параллельная ветвь: поставь в неё контакт или удали её' })
+              if (br.k === 'SER' && br.items.length === 0) this.errors.push({ ...where, elem: br.id, message: tr('Пустая параллельная ветвь: поставь в неё контакт или удали её') })
             }
             e.branches.forEach(walk); break
         }
@@ -246,13 +247,13 @@ export class Plc {
           case 'MATH': need(o.id, o.a, 'num'); need(o.id, o.b, 'num'); need(o.id, o.out, 'num', true); break
           case 'CALL':
             if (!this.project.blocks.some(x => x.name.toLowerCase() === o.block.toLowerCase())) {
-              this.errors.push({ ...where, elem: o.id, message: `Блок "${o.block}" не найден` })
+              this.errors.push({ ...where, elem: o.id, message: tr('Блок "{p0}" не найден', { p0: o.block }) })
             }
             break
         }
       }
       const hasBox = (e: Elem): boolean => ['TON', 'TOF', 'TP', 'CTU', 'CTD'].includes(e.k) || (e.k === 'SER' && e.items.some(hasBox)) || (e.k === 'PAR' && e.branches.some(hasBox))
-      if (n.outputs.length === 0 && !hasBox(n.logic)) this.errors.push({ ...where, message: 'Сеть без выхода: в конце ступени нужна катушка или блок' })
+      if (n.outputs.length === 0 && !hasBox(n.logic)) this.errors.push({ ...where, message: tr('Сеть без выхода: в конце ступени нужна катушка или блок') })
     }
   }
 
@@ -261,29 +262,29 @@ export class Plc {
     try {
       prog = parseScl(b.source ?? '')
     } catch (e) {
-      const m = /^Строка (\d+)/.exec(msg(e))
+      const m = new RegExp(`^${tr('Строка')} (\\d+)`).exec(msg(e))
       this.errors.push({ block: b.name, line: m ? Number(m[1]) : undefined, message: msg(e) })
       return
     }
     walkOperands(prog, (text, line, write) => {
       try {
         const r = this.syms.resolve(text)
-        if (write && r.kind === 'const') throw new PlcError(`в константу ${text} нельзя записать`)
-        if (write && r.kind === 'mem' && r.area === 'I') throw new PlcError(`${text} это вход, в него нельзя писать`)
-        if (write && r.kind === 'inst') throw new PlcError(`${text}: выходы таймера пишет сам таймер`)
+        if (write && r.kind === 'const') throw new PlcError(tr('в константу {p0} нельзя записать', { p0: text }))
+        if (write && r.kind === 'mem' && r.area === 'I') throw new PlcError(tr('{p0} это вход, в него нельзя писать', { p0: text }))
+        if (write && r.kind === 'inst') throw new PlcError(tr('{p0}: выходы таймера пишет сам таймер', { p0: text }))
       } catch (e) {
-        this.errors.push({ block: b.name, line, message: `Строка ${line}: ${msg(e)}` })
+        this.errors.push({ block: b.name, line, message: tr('Строка {p0}: {p1}', { p0: line, p1: msg(e) }) })
       }
     })
     const check = (list: Stmt[]) => {
       for (const st of list) {
         if (st.s === 'call') {
           const i = this.syms.instance(st.inst)
-          if (!i) this.errors.push({ block: b.name, line: st.line, message: `Строка ${st.line}: экземпляр "${st.inst}" не объявлен` })
-          else if (i.type !== st.type) this.errors.push({ block: b.name, line: st.line, message: `Строка ${st.line}: "${st.inst}" это ${i.type}, а вызван как ${st.type}` })
+          if (!i) this.errors.push({ block: b.name, line: st.line, message: tr('Строка {p0}: экземпляр "{p1}" не объявлен', { p0: st.line, p1: st.inst }) })
+          else if (i.type !== st.type) this.errors.push({ block: b.name, line: st.line, message: tr('Строка {p0}: "{p1}" это {p2}, а вызван как {p3}', { p0: st.line, p1: st.inst, p2: i.type, p3: st.type }) })
         }
         if (st.s === 'fc' && !this.project.blocks.some(x => x.name.toLowerCase() === st.name.toLowerCase())) {
-          this.errors.push({ block: b.name, line: st.line, message: `Строка ${st.line}: блок "${st.name}" не найден` })
+          this.errors.push({ block: b.name, line: st.line, message: tr('Строка {p0}: блок "{p1}" не найден', { p0: st.line, p1: st.name }) })
         }
         if (st.s === 'if') { st.branches.forEach(x => check(x.body)); if (st.else) check(st.else) }
         if (st.s === 'case') { st.cases.forEach(x => check(x.body)); if (st.else) check(st.else) }
@@ -323,7 +324,7 @@ export class Plc {
           const from = Number(this.evalScl(st.from))
           const to = Number(this.evalScl(st.to))
           const by = st.by ? Number(this.evalScl(st.by)) : 1
-          if (by === 0) throw new PlcError(`Строка ${st.line}: шаг FOR равен 0, цикл бесконечный`)
+          if (by === 0) throw new PlcError(tr('Строка {p0}: шаг FOR равен 0, цикл бесконечный', { p0: st.line }))
           try {
             for (let i = from; by > 0 ? i <= to : i >= to; i += by) {
               this.assign(st.v, i)
@@ -362,7 +363,7 @@ export class Plc {
             counter('CTD', s, Boolean(arg('CD', false)), Boolean(arg('LD', false)), Number(arg('PV', s.PV)))
           }
           for (const [k, t] of Object.entries(st.outs)) {
-            if (!(k in s)) throw new PlcError(`Строка ${st.line}: у ${st.type} нет выхода ${k}`)
+            if (!(k in s)) throw new PlcError(tr('Строка {p0}: у {p1} нет выхода {p2}', { p0: st.line, p1: st.type, p2: k }))
             this.assign(t, s[k])
           }
           trace.set(st.line, `Q=${s.Q ? 1 : 0}${st.type.startsWith('CT') ? ` CV=${s.CV}` : ` ET=${s.ET}ms`}`)
@@ -410,15 +411,15 @@ export class Plc {
           case '-': return Number(a) - Number(b)
           case '*': return Number(a) * Number(b)
           case '/': {
-            if (Number(b) === 0) throw new PlcError('Деление на 0 в SCL')
+            if (Number(b) === 0) throw new PlcError(tr('Деление на 0 в SCL'))
             const r = Number(a) / Number(b)
             return Number.isInteger(Number(a)) && Number.isInteger(Number(b)) ? Math.trunc(r) : r
           }
           case 'MOD':
-            if (Number(b) === 0) throw new PlcError('MOD на 0 в SCL')
+            if (Number(b) === 0) throw new PlcError(tr('MOD на 0 в SCL'))
             return Number(a) % Number(b)
         }
-        throw new PlcError(`неизвестная операция ${e.op}`)
+        throw new PlcError(tr('неизвестная операция {p0}', { p0: e.op }))
       }
     }
   }
@@ -426,7 +427,7 @@ export class Plc {
   // ---------- execution ----------
 
   private runBlock(b: Block, depth: number): void {
-    if (depth > MAX_CALL_DEPTH) throw new PlcError(`Слишком глубокая вложенность вызовов (${b.name}). CPU ушёл в STOP`)
+    if (depth > MAX_CALL_DEPTH) throw new PlcError(tr('Слишком глубокая вложенность вызовов ({p0}). CPU ушёл в STOP', { p0: b.name }))
     if (b.lang === 'SCL') {
       const trace = new Map<number, string>()
       this.sclTrace.set(b.name, trace)
@@ -447,7 +448,7 @@ export class Plc {
   }
 
   private tick(): void {
-    if (++this.steps > MAX_STEPS) throw new PlcError('Превышено время цикла (Zykluszeitüberwachung). CPU ушёл в STOP')
+    if (++this.steps > MAX_STEPS) throw new PlcError(tr('Превышено время цикла (Zykluszeitüberwachung). CPU ушёл в STOP'))
   }
 
   private evalElem(e: Elem, pin: boolean): boolean {
@@ -549,7 +550,7 @@ export class Plc {
 
   private instState(name: string): InstState {
     const st = this.inst.get(name.replace(/^"(.*)"$/, '$1').toLowerCase())
-    if (!st) throw new PlcError(`Экземпляр "${name}" не найден`)
+    if (!st) throw new PlcError(tr('Экземпляр "{p0}" не найден', { p0: name }))
     return st
   }
 
@@ -569,7 +570,7 @@ export class Plc {
   }
 
   private put(r: Ref, v: Value): void {
-    if (r.kind !== 'mem') throw new PlcError('Запись возможна только в память CPU')
+    if (r.kind !== 'mem') throw new PlcError(tr('Запись возможна только в память CPU'))
     this.mem.check(r)
     if (r.type === 'Bool') v = Boolean(v)
     else if (typeof v === 'boolean') v = v ? 1 : 0
@@ -661,8 +662,8 @@ function fitsConst(t: DataType, types: DataType[]): boolean {
 
 function mustBit(address: string, area: 'I' | 'Q'): MemRef {
   const r = parseAddress(address)
-  if (!r || r.area !== area || r.type !== 'Bool') throw new PlcError(`Ожидался бит %${area}, а пришло ${address}`)
-  if (r.byte >= 64) throw new PlcError(`${formatAddress(r)} за пределами клемм`)
+  if (!r || r.area !== area || r.type !== 'Bool') throw new PlcError(tr('Ожидался бит %{p0}, а пришло {p1}', { p0: area, p1: address }))
+  if (r.byte >= 64) throw new PlcError(tr('{p0} за пределами клемм', { p0: formatAddress(r) }))
   return r
 }
 

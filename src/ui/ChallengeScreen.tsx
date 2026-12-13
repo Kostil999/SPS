@@ -1,3 +1,4 @@
+import { tr } from '../i18n'
 import { useMemo, useState } from 'react'
 import { type Project, countElements } from '../engine'
 import { makeMachine } from '../content/machines'
@@ -26,7 +27,7 @@ export function ChallengeScreen({ id, daily }: { id: string; daily?: boolean }) 
   const [won, setWon] = useState<number | null>(null)
   const [usedAnswer, setUsedAnswer] = useState(false)
   const fixed = useMemo(() => (found ? new Set(startProject(makeMachine(found.ch.machine), found.ch).tags.map(t => t.name)) : new Set<string>()), [found])
-  if (!found) return <div className="empty-screen">Задача не найдена. <a href="#/">На главную</a></div>
+  if (!found) return <div className="empty-screen">{tr('Задача не найдена.')} <a href="#/">{tr('На главную')}</a></div>
   const { ch, meta, world, index } = found
   const fresh = () => startProject(makeMachine(ch.machine), ch)
   const project: Project = progress.code[id] ?? fresh()
@@ -55,29 +56,29 @@ export function ChallengeScreen({ id, daily }: { id: string; daily?: boolean }) 
   const top = (
     <section className="lesson-card">
       <div className="lesson-head">
-        <button className="back" onClick={() => go(daily ? { name: 'home' } : { name: 'world', id: world.id })} aria-label="Назад">‹</button>
+        <button className="back" onClick={() => go(daily ? { name: 'home' } : { name: 'world', id: world.id })} aria-label={tr('Назад')}>‹</button>
         <div>
-          <div className="kicker">{daily ? 'Ежедневная миссия · ' : ''}Мир {meta.n} · {ch.bug ? 'найди ошибку' : 'испытание'} {index + 1}</div>
+          <div className="kicker">{daily ? tr('Ежедневная миссия · ') : ''}{tr('Мир {n}', { n: meta.n })} · {ch.bug ? tr('найди ошибку') : tr('испытание')} {index + 1}</div>
           <h2>{ch.title}</h2>
         </div>
         <span className="stars">{[1, 2, 3].map(i => <span key={i} className={i <= best ? 'on' : ''}>★</span>)}</span>
       </div>
       <Rich text={ch.text} />
-      <p className="dim">Норма: {ch.par} {ch.lang === 'SCL' ? 'строк с ;' : 'элементов'}. Сейчас: {solutionSize(project)}.</p>
+      <p className="dim">{tr('Норма: {n}', { n: ch.par })} {ch.lang === 'SCL' ? tr('строк с ;') : tr('элементов')}. {tr('Сейчас: {n}.', { n: solutionSize(project) })}</p>
       <Hints key={id} src={ch} project={project}
         onApply={() => { setProject(withSolution(project, { networks: ch.solution, source: ch.solutionScl })); setUsedAnswer(true); setResult(null) }} />
       <div className="lesson-nav">
-        <button className="ghost" onClick={() => { if (confirmReset()) { setProject(fresh()); setResult(null) } }}>Начать заново</button>
+        <button className="ghost" onClick={() => { if (confirmReset()) { setProject(fresh()); setResult(null) } }}>{tr('Начать заново')}</button>
       </div>
       {won !== null && (
         <div className="win">
           <div className="win-stars">{[1, 2, 3].map(i => <span key={i} className={i <= won ? 'on' : ''}>★</span>)}</div>
-          <p>{usedAnswer ? 'Работает. С готовым ответом даётся одна звезда, попробуй потом сам.' : won === 3 ? 'Чисто, по норме.' : `Работает. Норма ${ch.par}, у тебя ${solutionSize(project)}: можно короче.`}</p>
+          <p>{usedAnswer ? tr('Работает. С готовым ответом даётся одна звезда, попробуй потом сам.') : won === 3 ? tr('Чисто, по норме.') : tr('Работает. Норма {par}, у тебя {n}: можно короче.', { par: ch.par, n: solutionSize(project) })}</p>
           <div className="lesson-nav">
-            {daily ? <button className="primary" onClick={() => go({ name: 'home' })}>К миссии</button>
-              : nextCh ? <button className="primary" onClick={() => go({ name: 'challenge', id: nextCh.id })}>Следующее</button>
-                : <button className="primary" onClick={() => go({ name: 'world', id: world.id })}>К миру</button>}
-            <button className="ghost" onClick={() => setWon(null)}>Остаться</button>
+            {daily ? <button className="primary" onClick={() => go({ name: 'home' })}>{tr('К миссии')}</button>
+              : nextCh ? <button className="primary" onClick={() => go({ name: 'challenge', id: nextCh.id })}>{tr('Следующее')}</button>
+                : <button className="primary" onClick={() => go({ name: 'world', id: world.id })}>{tr('К миру')}</button>}
+            <button className="ghost" onClick={() => setWon(null)}>{tr('Остаться')}</button>
           </div>
         </div>
       )}
@@ -97,6 +98,6 @@ function confirmReset(): boolean {
   if (now - armedAt < 3000) { armedAt = 0; return true }
   armedAt = now
   const el = document.activeElement as HTMLElement | null
-  if (el) { const t = el.textContent; el.textContent = 'Нажми ещё раз'; setTimeout(() => { el.textContent = t }, 3000) }
+  if (el) { const t = el.textContent; el.textContent = tr('Нажми ещё раз'); setTimeout(() => { el.textContent = t }, 3000) }
   return false
 }

@@ -1,5 +1,6 @@
 // The working place: machine with its operator panel, CPU controls, program editor, tags and I/O.
 // Used by lessons, challenges and the sandbox.
+import { tr } from '../i18n'
 import { type PointerEvent as RPointerEvent, type ReactNode, useEffect, useMemo, useRef, useState } from 'react'
 import { type PaletteKind, Plc, type Project, withInstances } from '../engine'
 import { makeMachine } from '../content/machines'
@@ -152,19 +153,19 @@ export function Workbench({ machine, project, onProject, palette, check, checkLa
           <div className="sheet-head" {...dragProps}>
             <div className="sheet-grip"
               onDoubleClick={() => setSheetH(h => clampH(h > window.innerHeight * 0.6 ? window.innerHeight * 0.4 : window.innerHeight * 0.8))}
-              aria-label="Высота панели: тяни вверх или вниз"><span /></div>
+              aria-label={tr('Высота панели: тяни вверх или вниз')}><span /></div>
             <div className="sheet-bar">
               {runPlc.mode === 'RUN'
-                ? <button className="cpu-btn stop" onClick={stop}>■ Стоп</button>
-                : <button className="cpu-btn run" onClick={start}>▶ Пуск</button>}
-              {check && onCheck && <button className="sheet-check" disabled={checking} onClick={doCheck}>{checking ? 'Проверяю…' : (checkLabel ?? 'Проверить')}</button>}
-              {result && <span className={`sheet-res ${result.ok ? 'ok' : 'bad'}`}>{result.ok ? '✓ Работает' : '✗ Пока нет'}</span>}
+                ? <button className="cpu-btn stop" onClick={stop}>{tr('■ Стоп')}</button>
+                : <button className="cpu-btn run" onClick={start}>{tr('▶ Пуск')}</button>}
+              {check && onCheck && <button className="sheet-check" disabled={checking} onClick={doCheck}>{checking ? tr('Проверяю…') : (checkLabel ?? tr('Проверить'))}</button>}
+              {result && <span className={`sheet-res ${result.ok ? 'ok' : 'bad'}`}>{result.ok ? tr('✓ Работает') : tr('✗ Пока нет')}</span>}
             </div>
           </div>
         )}
         <div className="tabs bench-tabs" {...dragProps}>
-          <button className={tab === 'prog' ? 'on' : ''} onClick={() => setTab('prog')}>Программа</button>
-          <button className={tab === 'tags' ? 'on' : ''} onClick={() => setTab('tags')}>Теги</button>
+          <button className={tab === 'prog' ? 'on' : ''} onClick={() => setTab('prog')}>{tr('Программа')}</button>
+          <button className={tab === 'tags' ? 'on' : ''} onClick={() => setTab('tags')}>{tr('Теги')}</button>
           <button className={`only-phone${tab === 'io' ? ' on' : ''}`} onClick={() => setTab('io')}>I/O</button>
         </div>
         {tab === 'prog' && (scl ? (
@@ -184,42 +185,42 @@ export function Workbench({ machine, project, onProject, palette, check, checkLa
           {fullView && (
             <div className="full-bar">
               {runPlc.mode === 'RUN'
-                ? <button className="cpu-btn stop" onClick={stop}>■ Стоп</button>
-                : <button className="cpu-btn run" onClick={start}>▶ Пуск</button>}
-              <button onClick={() => { sim.running = !sim.running; redraw() }}>{paused ? '▶ Дальше' : '❚❚ Пауза'}</button>
-              <button onClick={() => { line.reset(); redraw() }}>Сброс машины</button>
-              <button onClick={() => setFull(false)}>✕ Закрыть</button>
+                ? <button className="cpu-btn stop" onClick={stop}>{tr('■ Стоп')}</button>
+                : <button className="cpu-btn run" onClick={start}>{tr('▶ Пуск')}</button>}
+              <button onClick={() => { sim.running = !sim.running; redraw() }}>{paused ? tr('▶ Дальше') : tr('❚❚ Пауза')}</button>
+              <button onClick={() => { line.reset(); redraw() }}>{tr('Сброс машины')}</button>
+              <button onClick={() => setFull(false)}>{tr('✕ Закрыть')}</button>
             </div>
           )}
           <ButtonPanel line={line} paused={paused} onChange={redraw} />
-          {paused && <p className="hint">Пауза: кнопки фиксируются, нажми ещё раз, чтобы отпустить.</p>}
+          {paused && <p className="hint">{tr('Пауза: кнопки фиксируются, нажми ещё раз, чтобы отпустить.')}</p>}
         </section>
         {hint && <p className="hint">{hint}</p>}
 
         <section className="cpu-bar">
           {runPlc.mode === 'RUN'
-            ? <button className="cpu-btn stop" onClick={stop}>■ Стоп</button>
-            : <button className="cpu-btn run" onClick={start}>▶ Пуск</button>}
-          <button onClick={() => { sim.running = !sim.running; redraw() }}>{paused ? '▶ Дальше' : '❚❚ Пауза'}</button>
-          <button disabled={!paused} onClick={() => { sim.cycle(); redraw() }}>Шаг</button>
+            ? <button className="cpu-btn stop" onClick={stop}>{tr('■ Стоп')}</button>
+            : <button className="cpu-btn run" onClick={start}>{tr('▶ Пуск')}</button>}
+          <button onClick={() => { sim.running = !sim.running; redraw() }}>{paused ? tr('▶ Дальше') : tr('❚❚ Пауза')}</button>
+          <button disabled={!paused} onClick={() => { sim.cycle(); redraw() }}>{tr('Шаг')}</button>
           <button onClick={() => { sim.speed = sim.speed === 1 ? 0.25 : 1; redraw() }}>{sim.speed === 1 ? '1×' : '¼×'}</button>
-          <select value={settings.cycleMs} onChange={e => setProgress(p => ({ ...p, settings: { ...p.settings, cycleMs: Number(e.target.value) } }))} aria-label="Время цикла">
-            {CYCLES.map(c => <option key={c} value={c}>{c} мс</option>)}
+          <select value={settings.cycleMs} onChange={e => setProgress(p => ({ ...p, settings: { ...p.settings, cycleMs: Number(e.target.value) } }))} aria-label={tr('Время цикла')}>
+            {CYCLES.map(c => <option key={c} value={c}>{c} {tr('мс')}</option>)}
           </select>
-          <button onClick={() => { line.reset(); redraw() }}>Сброс машины</button>
+          <button onClick={() => { line.reset(); redraw() }}>{tr('Сброс машины')}</button>
           <span className={`cpu ${runPlc.mode === 'RUN' ? 'run' : 'stop'}`}>{runPlc.mode}</span>
-          <span className="cycle-info">№{runPlc.cycles} · {(runPlc.timeMs / 1000).toFixed(1)} с</span>
+          <span className="cycle-info">№{runPlc.cycles} · {(runPlc.timeMs / 1000).toFixed(1)} {tr('с')}</span>
         </section>
-        {runPlc.mode !== 'RUN' && loaded && loaded !== project && <p className="hint">Программа изменена. Нажми ▶ Пуск, чтобы загрузить её в CPU.</p>}
-        {runErrors && <div className="diag">Не загружается: {runErrors}</div>}
-        {runPlc.diag.length > 0 && runPlc.mode === 'STOP' && <div className="diag">Диагностический буфер: {runPlc.diag[0].message}</div>}
+        {runPlc.mode !== 'RUN' && loaded && loaded !== project && <p className="hint">{tr('Программа изменена. Нажми ▶ Пуск, чтобы загрузить её в CPU.')}</p>}
+        {runErrors && <div className="diag">{tr('Не загружается:')} {runErrors}</div>}
+        {runPlc.diag.length > 0 && runPlc.mode === 'STOP' && <div className="diag">{tr('Диагностический буфер:')} {runPlc.diag[0].message}</div>}
 
         {check && onCheck && (
-          <button className="check-btn" disabled={checking} onClick={doCheck}>{checking ? 'Проверяю…' : (checkLabel ?? 'Проверить')}</button>
+          <button className="check-btn" disabled={checking} onClick={doCheck}>{checking ? tr('Проверяю…') : (checkLabel ?? tr('Проверить'))}</button>
         )}
         {result && (
           <div className={`result ${result.ok ? 'ok' : 'bad'}`}>
-            <b>{result.ok ? 'Работает!' : 'Пока нет'}</b> {result.message}
+            <b>{result.ok ? tr('Работает!') : tr('Пока нет')}</b> {result.message}
           </div>
         )}
         <div className="only-desk"><IoPanel plant={line} plc={runPlc} /></div>

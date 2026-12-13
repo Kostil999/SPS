@@ -1,3 +1,5 @@
+import { localizeTree } from '../i18n'
+
 // The ten worlds of the game. Pure data: the lessons arrive with each world.
 export interface WorldMeta {
   n: number
@@ -27,3 +29,4 @@ export const WORLDS: WorldMeta[] = [
   { n: 10, id: 'w10', title: 'Halle: реальный цех', tagline: 'Вся линия 270077 с нуля: Zulauf, Sorter, роботы, Transferwagen, Wickler, Stapler', theme: 'real', machine: 'Halle 270077', open: true },
   { n: 11, id: 'w11', title: 'Цех: участки', tagline: 'Упрощённая Zentrale Palettierung: участки по отдельности, потом вся линия', theme: 'halle', machine: 'Zentrale Palettierung', after: 'w9' }
 ]
+localizeTree(WORLDS)

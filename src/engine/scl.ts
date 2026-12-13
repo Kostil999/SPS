@@ -2,6 +2,7 @@
 // Statements: :=, IF/ELSIF/ELSE, CASE, FOR, WHILE, REPEAT, EXIT, RETURN,
 // timer and counter calls as in TIA: "T1".TON(IN := ..., PT := T#2s, Q => ..., ET => ...);
 // Temporary variables start with #, for example #i. Comments: // and (* *).
+import { tr } from '../i18n'
 import { PlcError } from './types'
 
 type Tok = { t: 'num' | 'id' | 'op' | 'str' | 'time' | 'addr' | 'local' | 'eof'; v: string; line: number }
@@ -15,7 +16,7 @@ export function lex(src: string): Tok[] {
   const out: Tok[] = []
   let i = 0
   let line = 1
-  const err = (m: string) => new PlcError(`Строка ${line}: ${m}`)
+  const err = (m: string) => new PlcError(tr('Строка {p0}: {p1}', { p0: line, p1: m }))
   while (i < src.length) {
     const c = src[i]
     if (c === '\n') { line++; i++; continue }
@@ -23,7 +24,7 @@ export function lex(src: string): Tok[] {
     if (src.startsWith('//', i)) { while (i < src.length && src[i] !== '\n') i++; continue }
     if (src.startsWith('(*', i)) {
       const end = src.indexOf('*)', i + 2)
-      if (end < 0) throw err('комментарий (* не закрыт *)')
+      if (end < 0) throw err(tr('комментарий (* не закрыт *)'))
       for (let k = i; k < end; k++) if (src[k] === '\n') line++
       i = end + 2
       continue
@@ -37,7 +38,7 @@ export function lex(src: string): Tok[] {
     if (m) { out.push({ t: 'addr', v: m[0], line }); i += m[0].length; continue }
     if (c === '"') {
       const end = src.indexOf('"', i + 1)
-      if (end < 0 || src.slice(i, end).includes('\n')) throw err('кавычка " не закрыта')
+      if (end < 0 || src.slice(i, end).includes('\n')) throw err(tr('кавычка " не закрыта'))
       out.push({ t: 'str', v: src.slice(i + 1, end), line })
       i = end + 1
       continue
@@ -48,7 +49,7 @@ export function lex(src: string): Tok[] {
     if (m) { out.push({ t: 'id', v: m[0], line }); i += m[0].length; continue }
     m = /^(?::=|=>|<>|<=|>=|\.\.|[;:,()=<>+\-*/.&])/.exec(rest)
     if (m) { out.push({ t: 'op', v: m[0], line }); i += m[0].length; continue }
-    throw err(`непонятный символ ${c}`)
+    throw err(tr('непонятный символ {p0}', { p0: c }))
   }
   out.push({ t: 'eof', v: '', line })
   return out
@@ -87,12 +88,12 @@ export function parseScl(src: string): Stmt[] {
   const next = () => toks[p++]
   const kw = (v: string) => peek().t === 'id' && peek().v.toUpperCase() === v
   const isOp = (v: string) => peek().t === 'op' && peek().v === v
-  const err = (m: string, t = peek()) => new PlcError(`Строка ${t.line}: ${m}`)
-  const show = (t: Tok) => (t.t === 'eof' ? 'конец текста' : t.t === 'str' ? `"${t.v}"` : t.v)
+  const err = (m: string, t = peek()) => new PlcError(tr('Строка {p0}: {p1}', { p0: t.line, p1: m }))
+  const show = (t: Tok) => (t.t === 'eof' ? tr('конец текста') : t.t === 'str' ? `"${t.v}"` : t.v)
   const want = (v: string, what = v) => {
     const t = peek()
     if ((t.t === 'op' && t.v === v) || (t.t === 'id' && t.v.toUpperCase() === v)) { p++; return }
-    throw err(`ожидалось ${what}, а стоит ${show(t)}`)
+    throw err(tr('ожидалось {p0}, а стоит {p1}', { p0: what, p1: show(t) }))
   }
 
   const operandText = (): string | null => {
@@ -131,7 +132,7 @@ export function parseScl(src: string): Stmt[] {
     if (isOp('(')) { p++; const x = expr(); want(')', ')'); return x }
     const o = operandText()
     if (o) return { e: 'op', text: o }
-    throw err(`ожидалось значение, а стоит ${show(t)}`)
+    throw err(tr('ожидалось значение, а стоит {p0}', { p0: show(t) }))
   }
   const unary = (): Expr => {
     if (kw('NOT')) { p++; return { e: 'un', op: 'NOT', x: unary() } }
@@ -160,17 +161,17 @@ export function parseScl(src: string): Stmt[] {
     const t = peek()
     if (t.t === 'local') { p++; return { e: 'local', name: t.v.toLowerCase() } }
     const o = operandText()
-    if (!o) throw err(`ожидалась переменная, а стоит ${show(t)}`)
+    if (!o) throw err(tr('ожидалась переменная, а стоит {p0}', { p0: show(t) }))
     return { e: 'op', text: o }
   }
 
   const block = (...ends: string[]): Stmt[] => {
     const out: Stmt[] = []
     while (!ends.some(e => kw(e)) && peek().t !== 'eof') out.push(stmt())
-    if (peek().t === 'eof') throw err(`не хватает ${ends[ends.length - 1]}`)
+    if (peek().t === 'eof') throw err(tr('не хватает {p0}', { p0: ends[ends.length - 1] }))
     return out
   }
-  const semi = () => want(';', 'точка с запятой ;')
+  const semi = () => want(';', tr('точка с запятой ;'))
 
   const stmt = (): Stmt => {
     const line = peek().line
@@ -200,15 +201,15 @@ export function parseScl(src: string): Stmt[] {
         do {
           const sign = isOp('-') ? (p++, -1) : 1
           const a = next()
-          if (a.t !== 'num') throw err('в CASE метка должна быть числом', a)
+          if (a.t !== 'num') throw err(tr('в CASE метка должна быть числом'), a)
           let b = Number(a.v) * sign
-          if (isOp('..')) { p++; const bt = next(); if (bt.t !== 'num') throw err('ожидалось число', bt); b = Number(bt.v) }
+          if (isOp('..')) { p++; const bt = next(); if (bt.t !== 'num') throw err(tr('ожидалось число'), bt); b = Number(bt.v) }
           labels.push([Number(a.v) * sign, b])
         } while (isOp(',') && (p++, true))
-        want(':', 'двоеточие :')
+        want(':', tr('двоеточие :'))
         const body: Stmt[] = []
         while (!kw('END_CASE') && !kw('ELSE') && !(peek().t === 'num' && (toks[p + 1].v === ':' || toks[p + 1].v === ',' || toks[p + 1].v === '..')) && !(isOp('-') && toks[p + 1].t === 'num')) {
-          if (peek().t === 'eof') throw err('не хватает END_CASE')
+          if (peek().t === 'eof') throw err(tr('не хватает END_CASE'))
           body.push(stmt())
         }
         cases.push({ labels, body })
@@ -253,33 +254,33 @@ export function parseScl(src: string): Stmt[] {
     if (isOp('.') && toks[p + 1]?.t === 'id' && toks[p + 2]?.v === '(') {
       p++
       const type = next().v.toUpperCase()
-      if (!(TIMER_TYPES as readonly string[]).includes(type)) throw err(`неизвестный блок ${type}`)
+      if (!(TIMER_TYPES as readonly string[]).includes(type)) throw err(tr('неизвестный блок {p0}', { p0: type }))
       want('(')
       const ins: Record<string, Expr> = {}
       const outs: Record<string, Target> = {}
       while (!isOp(')')) {
         const name = next()
-        if (name.t !== 'id') throw err('ожидалось имя параметра, например IN', name)
+        if (name.t !== 'id') throw err(tr('ожидалось имя параметра, например IN'), name)
         if (isOp(':=')) { p++; ins[name.v.toUpperCase()] = expr() }
         else if (isOp('=>')) { p++; outs[name.v.toUpperCase()] = target() }
-        else throw err('после имени параметра нужно := или =>')
+        else throw err(tr('после имени параметра нужно := или =>'))
         if (isOp(',')) p++
-        else if (!isOp(')')) throw err('ожидалась запятая или )')
+        else if (!isOp(')')) throw err(tr('ожидалась запятая или )'))
       }
       p++
       semi()
-      if (tgt.e !== 'op') throw err('экземпляр таймера пишется в кавычках, например "T1"')
+      if (tgt.e !== 'op') throw err(tr('экземпляр таймера пишется в кавычках, например "T1"'))
       return { line, s: 'call', inst: tgt.text.replace(/^"(.*)"$/, '$1'), type, ins, outs }
     }
     if (isOp('(')) {
       p++
       want(')')
       semi()
-      if (tgt.e !== 'op') throw err('вызов блока пишется в кавычках, например "Band_FC"();')
+      if (tgt.e !== 'op') throw err(tr('вызов блока пишется в кавычках, например "Band_FC"();'))
       return { line, s: 'fc', name: tgt.text.replace(/^"(.*)"$/, '$1') }
     }
-    if (isOp('=')) throw err('присваивание пишется := , а = это сравнение')
-    want(':=', ':= (присваивание)')
+    if (isOp('=')) throw err(tr('присваивание пишется := , а = это сравнение'))
+    want(':=', tr(':= (присваивание)'))
     const value = expr()
     semi()
     return { line, s: 'set', target: tgt, value }

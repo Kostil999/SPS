@@ -1,4 +1,5 @@
 // Input and output terminals with LEDs, like the status LEDs on the S7-1200 front.
+import { tr } from '../i18n'
 import type { Plc } from '../engine'
 import type { Plant } from '../sim/plant'
 
@@ -31,11 +32,11 @@ export function IoPanel({ plant, plc }: { plant: Plant; plc: Plc }) {
   return (
     <div className="io">
       <div className="io-group">
-        <div className="io-head">Входы (I)</div>
+        <div className="io-head">{tr('Входы (I)')}</div>
         {plant.inputs.map(p => row(p, true))}
       </div>
       <div className="io-group">
-        <div className="io-head">Выходы (Q)</div>
+        <div className="io-head">{tr('Выходы (Q)')}</div>
         {plant.outputs.map(p => row(p, false))}
       </div>
     </div>

@@ -1,4 +1,5 @@
 // Hints one by one, then the answer. The answer can be put into the program.
+import { tr } from '../i18n'
 import { useMemo, useState } from 'react'
 import { type Network, type Project, Plc, withInstances } from '../engine'
 import { hintLadder, type HintSource } from '../game/hints'
@@ -19,22 +20,22 @@ export function Hints({ src, project, onApply }: {
   return (
     <div className="hints">
       {ladder.slice(0, shown).map((h, i) => (
-        <p key={i} className="hint-text"><b>Подсказка {i + 1}.</b> <span className="hint-body">{h}</span></p>
+        <p key={i} className="hint-text"><b>{tr('Подсказка {n}.', { n: i + 1 })}</b> <span className="hint-body">{h}</span></p>
       ))}
       {shown < ladder.length && (
         <button className="link" onClick={() => setShown(shown + 1)}>
-          {shown === 0 ? 'Подсказка' : 'Ещё подсказка'} ({shown + 1} из {ladder.length})
+          {shown === 0 ? tr('Подсказка') : tr('Ещё подсказка')} ({tr('{a} из {b}', { a: shown + 1, b: ladder.length })})
         </button>
       )}
       {shown >= ladder.length && hasAnswer && !answer && (
-        <button className="link" onClick={() => setAnswer(true)}>Показать ответ</button>
+        <button className="link" onClick={() => setAnswer(true)}>{tr('Показать ответ')}</button>
       )}
       {answer && (
         <div className="answer">
-          <div className="example-label">Ответ</div>
+          <div className="example-label">{tr('Ответ')}</div>
           {src.solution?.length ? <AnswerKop project={project} nets={src.solution} /> : <pre className="rich-code">{src.solutionScl}</pre>}
           <button className="ghost" disabled={applied} onClick={() => { onApply(); setApplied(true) }}>
-            {applied ? 'Ответ в программе' : 'Вставить ответ в программу'}
+            {applied ? tr('Ответ в программе') : tr('Вставить ответ в программу')}
           </button>
         </div>
       )}

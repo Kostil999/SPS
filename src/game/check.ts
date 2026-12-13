@@ -1,5 +1,6 @@
 // Automatic test of the player's program, like a commissioning test (Inbetriebnahme):
 // the machine runs headless, the script presses buttons and watches outputs.
+import { tr } from '../i18n'
 import { Plc, type Project, withInstances } from '../engine'
 import type { Line } from '../sim/line'
 import { Simulation } from '../sim/simulation'
@@ -63,7 +64,7 @@ export function runCheck(project: Project, check: Check, makeLine: (id: string) 
   const line = makeLine(check.machine)
   const plc = new Plc(withInstances(project))
   plc.cycleMs = cycleMs
-  if (plc.errors.length) return { ok: false, message: `Программа не загружается: ${plc.errors[0].message}` }
+  if (plc.errors.length) return { ok: false, message: tr('Программа не загружается: {p0}', { p0: plc.errors[0].message }) }
   plc.start()
   const sim = new Simulation(plc, line)
   const points = new Map([...line.inputs, ...line.outputs].map(p => [p.tag.toLowerCase(), p]))
@@ -79,14 +80,14 @@ export function runCheck(project: Project, check: Check, makeLine: (id: string) 
     get t() { return t }
   }
   const problem = (): string | null => {
-    if (plc.mode !== 'RUN') return `CPU ушёл в STOP: ${plc.diag[0]?.message ?? 'ошибка'}`
-    if (!check.allowFaults && line.faults.length) return `Störung на машине: ${line.faults[0]}`
+    if (plc.mode !== 'RUN') return tr('CPU ушёл в STOP: {m}', { m: plc.diag[0]?.message ?? tr('ошибка') })
+    if (!check.allowFaults && line.faults.length) return tr('Störung на машине: {m}', { m: line.faults[0] })
     return null
   }
   const cycle = (): string | null => {
     sim.cycle()
     t += plc.cycleMs
-    if (t > MAX_MS) return 'Проверка идёт слишком долго'
+    if (t > MAX_MS) return tr('Проверка идёт слишком долго')
     return problem()
   }
   const run = (ms: number): string | null => {
@@ -129,5 +130,5 @@ export function runCheck(project: Project, check: Check, makeLine: (id: string) 
     }
     if (err) return { ok: false, message: err, step: i }
   }
-  return { ok: true, message: 'Всё работает как надо' }
+  return { ok: true, message: tr('Всё работает как надо') }
 }

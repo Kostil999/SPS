@@ -1,4 +1,5 @@
 // Top view of a machine, like the HMI screens on the line: conveyors, cartons, light barriers, devices.
+import { tr } from '../../i18n'
 import { type PointerEvent as RPointerEvent, useEffect, useRef, useState } from 'react'
 import type { Plc } from '../../engine'
 import { Etikettierer, Kamera, PalettenAuftrag, Palettenplatz, Roboter } from '../../sim/devices'
@@ -83,7 +84,7 @@ function AuftragView({ d, line }: { d: PalettenAuftrag; line: Line }) {
     <g transform={`translate(${e[0]} ${e[1] + 60})`}>
       <rect x="-10" y="-22" width="250" height="56" rx="6" fill="#161b20" stroke="#2f3944" />
       <text x="0" y="-4" className="sc-small">Anforderung Roboter:</text>
-      <text x="0" y="22" className={`sc-chip ${d.active ? 'ok' : ''}`}>{d.active ? `${d.typ} = ${d.typName}` : 'нет'}</text>
+      <text x="0" y="22" className={`sc-chip ${d.active ? 'ok' : ''}`}>{d.active ? `${d.typ} = ${d.typName}` : tr('нет')}</text>
       <text x="230" y="22" textAnchor="end" className="sc-small">✓ {d.delivered}</text>
     </g>
   )
@@ -352,7 +353,7 @@ function useZoom(base: View) {
 export function stuckHint(line: Line, plc: Plc): string | null {
   if (plc.mode !== 'RUN') {
     const waiting = [...line.items.values()].some(l => l.length > 0) || [...line.waiting.values()].some(n => n > 0)
-    return waiting ? 'CPU в STOP: выходы выключены, все Band с мотором стоят. Нажми ▶ Пуск.' : null
+    return waiting ? tr('CPU в STOP: выходы выключены, все Band с мотором стоят. Нажми ▶ Пуск.') : null
   }
   for (const c of line.def.conveyors) {
     if (c.motor || typeof c.next !== 'string') continue
@@ -360,7 +361,7 @@ export function stuckHint(line: Line, plc: Plc): string | null {
     if (!next.motor || line.running(plc, next)) continue
     const len = line.lengths.get(c.id) ?? 0
     if ((line.items.get(c.id) ?? []).some(it => it.pos >= len - 1)) {
-      return `Коробки ждут на ${c.num ?? c.label}: дальше ${next.label} стоит. Его мотор ${next.tag ?? ''} (${next.motor}) включает твоя программа.`
+      return tr('Коробки ждут на {a}: дальше {b} стоит. Его мотор {tag} ({m}) включает твоя программа.', { a: c.num ?? c.label, b: next.label, tag: next.tag ?? '', m: next.motor })
     }
   }
   return null
@@ -430,10 +431,10 @@ export function LineScene({ line, plc, fit, full, onFull }: { line: Line; plc: P
     {line.faults.length > 0 && <div className="fault-banner">Störung: {line.faults[line.faults.length - 1]}</div>}
     {plc.mode !== 'RUN' && <div className="cpu-stop-tag">CPU STOP</div>}
     <div className="zoom-btns">
-      <button onClick={() => z.zoomAt(1.6)} aria-label="Приблизить">+</button>
-      <button onClick={() => z.zoomAt(1 / 1.6)} disabled={!z.zoomed} aria-label="Отдалить">−</button>
-      {z.zoomed && <button onClick={z.reset} aria-label="Весь цех">⤢</button>}
-      {onFull && <button onClick={onFull} aria-label={full ? 'Свернуть' : 'На весь экран'}>{full ? '✕' : '⛶'}</button>}
+      <button onClick={() => z.zoomAt(1.6)} aria-label={tr('Приблизить')}>+</button>
+      <button onClick={() => z.zoomAt(1 / 1.6)} disabled={!z.zoomed} aria-label={tr('Отдалить')}>−</button>
+      {z.zoomed && <button onClick={z.reset} aria-label={tr('Весь цех')}>⤢</button>}
+      {onFull && <button onClick={onFull} aria-label={full ? tr('Свернуть') : tr('На весь экран')}>{full ? '✕' : '⛶'}</button>}
     </div>
     </div>
   )

@@ -1,6 +1,7 @@
 // KOP (Kontaktplan) view and editor. Online status like "Beobachten ein" in TIA Portal:
 // green solid = power flows, blue dashed = no power. In edit mode elements can be selected
 // and the + slots accept new elements from the palette.
+import { tr } from '../../i18n'
 import type { ReactNode } from 'react'
 import { type Block, type Elem, type Flow, type Network, type Out, type Plc, formatAddress, formatValue, slotKey } from '../../engine'
 
@@ -47,7 +48,7 @@ const Wire = ({ on, grow }: { on: boolean; grow?: boolean }) => <span className=
 function Slot({ c, k, kind }: { c: Ctx; k: string; kind: 'elem' | 'out' }) {
   if (!c.edit || c.edit.armed !== kind) return null
   return (
-    <button className="k-slot" data-slot={k} onClick={e => { e.stopPropagation(); c.edit!.onSlot(k) }} aria-label="Вставить сюда">
+    <button className="k-slot" data-slot={k} onClick={e => { e.stopPropagation(); c.edit!.onSlot(k) }} aria-label={tr('Вставить сюда')}>
       <span>+</span>
     </button>
   )
@@ -213,7 +214,7 @@ export function NetworkView({ plc, online, edit, n }: { plc: Plc; online: boolea
       <div key="empty" className="k-cell k-missing">
         <div className="k-op">&nbsp;</div>
         <svg className="k-sym" viewBox="0 0 92 26"><path d="M41 2 Q34 13 41 24" className="arc" /><path d="M51 2 Q58 13 51 24" className="arc" /></svg>
-        <div className="k-addr">катушка</div>
+        <div className="k-addr">{tr('катушка')}</div>
       </div>
     )
   }
@@ -248,7 +249,7 @@ export function KopView({ block, plc, online, title }: { block: Block; plc: Plc;
       )}
       {block.networks.map((n, i) => (
         <div className="k-net" key={n.id}>
-          <div className="k-net-head"><b>Сеть {i + 1}:</b> {n.title}</div>
+          <div className="k-net-head"><b>{tr('Сеть {n}:', { n: i + 1 })}</b> {n.title}</div>
           <div className="k-rung-scroll"><NetworkView plc={plc} online={online} n={n} /></div>
         </div>
       ))}

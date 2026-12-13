@@ -1,3 +1,4 @@
+import { localizeTree } from '../i18n'
 import type { World } from './types'
 import { world1 } from './world1'
 import { world2 } from './world2'
@@ -12,5 +13,7 @@ import { world10 } from './world10'
 import { world11 } from './world11'
 
 export const CONTENT: Record<string, World> = { w1: world1, w2: world2, w3: world3, w4: world4, w5: world5, w6: world6, w7: world7, w8: world8, w9: world9, w10: world10, w11: world11 }
+// texts follow the chosen language (in place, Russian is the source)
+localizeTree(CONTENT)
 export * from './types'
 export { MACHINE_DEFS, makeMachine } from './machines'

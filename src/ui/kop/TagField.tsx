@@ -1,4 +1,5 @@
 // Operand input: type a tag or an address, or tap one of the suggested tags.
+import { tr } from '../../i18n'
 import { useState } from 'react'
 import { type Plc, type Project, parseAddress, parseConstant } from '../../engine'
 
@@ -35,7 +36,7 @@ export function TagField({ label, value, kind, write, project, plc, onChange }: 
   return (
     <div className="field">
       <span>{label}</span>
-      <input value={value} spellCheck={false} autoCapitalize="off" autoCorrect="off" placeholder={kind === 'time' ? 'T#2s' : kind === 'num' ? 'число или тег' : 'тег или %адрес'}
+      <input value={value} spellCheck={false} autoCapitalize="off" autoCorrect="off" placeholder={kind === 'time' ? 'T#2s' : kind === 'num' ? tr('число или тег') : tr('тег или %адрес')}
         onFocus={() => setFocus(true)} onBlur={() => setTimeout(() => setFocus(false), 150)}
         onChange={e => onChange(e.target.value)} />
       {problem && <em className="field-err">{problem}</em>}
